@@ -114,8 +114,8 @@ export default function Terms() {
       <LegalSection id="availability" title="Funcionamento do site">
         <p>
           O ODS Quiz é oferecido de graça, do jeito que está. O site pode ficar
-          fora do ar para manutenção, por falhas ou quando é desligado para
-          economizar recursos, e suas funções podem mudar ou ser encerradas.
+          fora do ar para manutenção ou por falhas, e suas funções podem mudar
+          ou ser encerradas.
         </p>
       </LegalSection>
 
