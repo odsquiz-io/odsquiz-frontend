@@ -1,9 +1,12 @@
 import type {
   GoalMetrics,
+  GoalsResult,
   InitiativeTypeMetrics,
   Overview,
   PlaceMetrics,
   QuestionMetrics,
+  QuestionsResult,
+  QuizGroup,
   TimeSeries,
 } from "./types";
 
@@ -101,13 +104,24 @@ export function seriesFrom(payload: unknown): TimeSeries {
   return { ...(payload as TimeSeries), points: list(payload, "points") };
 }
 
-export const goalsFrom = (payload: unknown) => list<GoalMetrics>(payload, "goals");
+function quizGroup(payload: unknown): QuizGroup {
+  const responses = isRecord(payload) && typeof payload.responses === "number" ? payload.responses : 0;
 
-export const questionsFrom = (payload: unknown) =>
-  list<QuestionMetrics>(payload, "questions").map((question) => ({
+  return { responses, hidden: !isRecord(payload) || payload.hidden !== false };
+}
+
+export const goalsFrom = (payload: unknown): GoalsResult => ({
+  ...quizGroup(payload),
+  goals: list<GoalMetrics>(payload, "goals"),
+});
+
+export const questionsFrom = (payload: unknown): QuestionsResult => ({
+  ...quizGroup(payload),
+  questions: list<QuestionMetrics>(payload, "questions").map((question) => ({
     ...question,
     options: Array.isArray(question.options) ? question.options : [],
-  }));
+  })),
+});
 
 export const placesFrom = (payload: unknown) => list<PlaceMetrics>(payload, "places");
 

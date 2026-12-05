@@ -17,7 +17,7 @@ import { goalsFrom } from "./api";
 import { Segmented, TableToggle, useMediaQuery } from "./controls";
 import { formatDecimal, formatInteger, formatShare } from "./format";
 import { useMetrics } from "./hooks";
-import { Panel } from "./Panel";
+import { Panel, SmallGroupNotice } from "./Panel";
 import type { GoalMetrics } from "./types";
 
 type Measure = "average_points" | "top_count" | "initiatives" | "people_served";
@@ -33,7 +33,7 @@ const measures: {
   {
     value: "average_points",
     label: "Pontuação média",
-    description: "Média de pontos de cada ODS nos quizzes respondidos no período.",
+    description: "Média de pontos de cada ODS nos quizzes respondidos nos meses do período.",
     empty: "Sem quizzes respondidos no período.",
     noun: "pontos em média",
     format: formatDecimal,
@@ -41,7 +41,7 @@ const measures: {
   {
     value: "top_count",
     label: "Maior afinidade",
-    description: "Quizzes do período em que o ODS teve a maior pontuação.",
+    description: "Quizzes dos meses do período em que o ODS teve a maior pontuação.",
     empty: "Sem quizzes respondidos no período.",
     noun: "quizzes",
     format: formatInteger,
@@ -86,6 +86,7 @@ export function OdsPanel({
   const [showTable, setShowTable] = useState(false);
   const state = useMetrics("ods", query, goalsFrom);
   const config = measures.find((item) => item.value === measure) ?? measures[0];
+  const fromQuiz = measure === "average_points" || measure === "top_count";
 
   return (
     <Panel
@@ -106,10 +107,16 @@ export function OdsPanel({
       }
       state={state}
       height={BODY_HEIGHT}
-      isEmpty={(goals) => goals.every((goal) => !goal[measure])}
+      isEmpty={({ goals, responses }) =>
+        fromQuiz ? responses === 0 : goals.every((goal) => !goal[measure])
+      }
       emptyMessage={config.empty}
     >
-      {(goals) => {
+      {({ goals, hidden }) => {
+        if (fromQuiz && hidden) {
+          return <SmallGroupNotice />;
+        }
+
         const rows = goalRows(goals, measure);
 
         return showTable ? (

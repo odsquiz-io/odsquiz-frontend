@@ -14,10 +14,10 @@ const dataUses = [
   },
   {
     title: "Respostas do quiz",
-    data: "As opções que você escolhe, a pontuação total e a de cada ODS, com a data do envio. Algumas perguntas tratam de temas delicados, como renda, violência e discriminação; quase todas têm uma opção para não responder, como “Não sei responder”.",
-    purpose: "Mostrar seu resultado e seu histórico no perfil e gerar estatísticas gerais, sem nomes, sobre as comunidades.",
-    basis: "Seu consentimento, dado quando você envia o quiz (LGPD, art. 7º, I). Se não quiser que suas respostas fiquem guardadas, basta não enviar o quiz: o resto do site continua disponível.",
-    retention: "Enquanto sua conta existir ou até você pedir a exclusão.",
+    data: "As opções que você escolhe e a pontuação calculada, sem ligação com sua conta: só com o mês do envio e o lugar onde você mora. A cidade só é guardada quando pelo menos 5 pessoas com conta moram nela; senão, fica só o estado, e só quando pelo menos 5 pessoas com conta moram nele. Sua conta não guarda seu resultado nem quando você respondeu. Algumas perguntas tratam de temas delicados, como renda, violência e discriminação; todas têm uma opção que não soma pontos, como “Não sei responder”.",
+    purpose: "Mostrar seu resultado no fim do quiz e gerar estatísticas gerais sobre as comunidades, que não mostram grupos com menos de 5 respostas.",
+    basis: "Seu consentimento, dado quando você envia o quiz (LGPD, art. 7º, I). Se não quiser enviar suas respostas, basta não enviar o quiz: o resto do site continua disponível. Depois de misturadas às de outras pessoas, as respostas passam a ser dados anonimizados, que a LGPD não considera dados pessoais (art. 12).",
+    retention: "As respostas esperam numa fila até que outras pessoas também respondam, para serem guardadas juntas, em grupos de pelo menos 5 envios. Até lá, uma análise técnica do banco de dados ainda poderia ligá-las ao seu envio. Depois, ficam guardadas sem prazo, já anonimizadas.",
   },
   {
     title: "Iniciativas",
@@ -64,7 +64,7 @@ export default function Privacy() {
       summary={[
         "Usamos seus dados só para fazer a conta, o quiz e o mapa de iniciativas funcionarem.",
         "Não vendemos seus dados, não mostramos anúncios e não usamos seus dados para publicidade.",
-        "Suas respostas do quiz não aparecem para outras pessoas. No painel administrativo, elas entram só em estatísticas gerais, sem nomes.",
+        "Suas respostas do quiz não ficam ligadas à sua conta e entram só em estatísticas gerais, que não mostram grupos com menos de 5 respostas.",
         "O que você cadastra em uma iniciativa, como endereço e contatos, fica visível para quem tem conta no ODS Quiz.",
         <>
           Para pedir uma cópia, a correção ou a exclusão dos seus dados, escreva
@@ -218,14 +218,16 @@ export default function Privacy() {
             receber seus dados em um formato que permita levá-los para outro
             serviço;
           </li>
-          <li>
-            retirar seu consentimento e pedir a exclusão dos dados tratados com
-            ele, como as respostas do quiz;
-          </li>
+          <li>retirar seu consentimento;</li>
           <li>saber com quem compartilhamos seus dados;</li>
           <li>se opor a um tratamento que descumpra a lei;</li>
           <li>reclamar à ANPD.</li>
         </LegalList>
+        <p>
+          As respostas do quiz não ficam ligadas à sua conta, por isso não
+          conseguimos encontrá-las depois do envio para entregar uma cópia ou
+          excluí-las.
+        </p>
         <p>
           Você pode corrigir nome, CEP, cidade e estado no seu perfil.
           Para os outros pedidos, como uma cópia dos seus dados ou a exclusão da

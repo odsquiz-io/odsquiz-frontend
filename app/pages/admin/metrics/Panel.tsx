@@ -85,6 +85,17 @@ export function Panel<T>({
   );
 }
 
+export function SmallGroupNotice() {
+  return (
+    <div className="flex flex-1 items-center justify-center text-center">
+      <p className="max-w-sm text-sm text-[var(--admin-muted)]">
+        Menos de 5 respostas com estes filtros. Para proteger quem respondeu, os
+        resultados ficam ocultos.
+      </p>
+    </div>
+  );
+}
+
 function PanelSkeleton() {
   return (
     <div role="status" className="flex flex-1 flex-col justify-end gap-3">

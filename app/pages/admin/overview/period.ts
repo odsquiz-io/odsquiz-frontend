@@ -19,6 +19,8 @@ export const periodMetrics: {
   label: string;
   nouns: [string, string];
   value: (overview: Overview) => number;
+  // Counted by whole month, so it is not compared with the previous period.
+  monthly?: boolean;
 }[] = [
   {
     metric: "signups",
@@ -31,6 +33,7 @@ export const periodMetrics: {
     label: "Quizzes respondidos",
     nouns: ["quiz respondido", "quizzes respondidos"],
     value: (overview) => overview.quizzes.submissions,
+    monthly: true,
   },
   {
     metric: "initiatives",

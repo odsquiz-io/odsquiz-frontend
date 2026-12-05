@@ -15,7 +15,6 @@ export type AdminUser = {
   created_at: string;
   suspended_at: string | null;
   suspension_reason: string | null;
-  quizzes: number;
   initiatives: number;
 };
 

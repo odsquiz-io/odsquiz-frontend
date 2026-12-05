@@ -11,7 +11,6 @@ export type SessionUser = {
   cep: string;
   city: string;
   state: string;
-  points: number;
   created_at: string;
 };
 

@@ -7,7 +7,7 @@ import { questionsFrom } from "./api";
 import { Swatch, TableToggle } from "./controls";
 import { formatInteger, formatShare, plural, share } from "./format";
 import { useMetrics } from "./hooks";
-import { Panel } from "./Panel";
+import { Panel, SmallGroupNotice } from "./Panel";
 import type { QuestionMetrics, QuestionOption } from "./types";
 
 // Options 1-4 run from the lowest to the highest score; any other value means "não sei".
@@ -46,15 +46,17 @@ export function QuestionsPanel({
       id="metrics-questions"
       className={className}
       title="Respostas por pergunta"
-      description="Distribuição das respostas dos quizzes do período. Escolha uma pergunta para ver as opções."
+      description="Distribuição das respostas dos quizzes dos meses do período. Escolha uma pergunta para ver as opções."
       actions={<TableToggle showTable={showTable} onToggle={() => setShowTable(!showTable)} />}
       state={state}
       height={filteredByOds ? 320 : 800}
-      isEmpty={(questions) => questions.every((question) => question.answers === 0)}
+      isEmpty={(result) => result.responses === 0}
       emptyMessage="Sem respostas no período."
     >
-      {(questions) =>
-        showTable ? (
+      {({ hidden, questions }) =>
+        hidden ? (
+          <SmallGroupNotice />
+        ) : showTable ? (
           <QuestionTable questions={questions} />
         ) : (
           <QuestionBoard

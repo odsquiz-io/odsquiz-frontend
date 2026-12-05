@@ -46,9 +46,12 @@ export function TimeSeriesPanel({
   onViewChange: (changes: Partial<Record<"metric" | "interval", string>>) => void;
 }) {
   const [showTable, setShowTable] = useState(false);
+  // Quiz answers keep only their month.
+  const monthly = view.metric === "submissions";
+  const interval = monthly ? "month" : view.interval;
   const state = useMetrics(
     "timeseries",
-    [query, `metric=${view.metric}`, `interval=${view.interval}`].filter(Boolean).join("&"),
+    [query, `metric=${view.metric}`, `interval=${interval}`].filter(Boolean).join("&"),
     seriesFrom,
   );
   const metricLabel = metricOptions.find((option) => option.value === view.metric)?.label;
@@ -58,7 +61,11 @@ export function TimeSeriesPanel({
       id="metrics-series"
       className={className}
       title="Evolução no período"
-      description={`${metricLabel} por ${intervalNouns[view.interval]}, no horário de Brasília.`}
+      description={
+        monthly
+          ? `${metricLabel} por mês: as respostas do quiz guardam só o mês.`
+          : `${metricLabel} por ${intervalNouns[interval]}, no horário de Brasília.`
+      }
       actions={
         <>
           <Segmented
@@ -67,12 +74,14 @@ export function TimeSeriesPanel({
             options={metricOptions}
             onChange={(metric) => onViewChange({ metric })}
           />
-          <Segmented
-            label="Agrupar por"
-            value={view.interval}
-            options={intervalOptions}
-            onChange={(interval) => onViewChange({ interval })}
-          />
+          {monthly ? null : (
+            <Segmented
+              label="Agrupar por"
+              value={view.interval}
+              options={intervalOptions}
+              onChange={(interval) => onViewChange({ interval })}
+            />
+          )}
           <TableToggle showTable={showTable} onToggle={() => setShowTable(!showTable)} />
         </>
       }
@@ -85,7 +94,7 @@ export function TimeSeriesPanel({
         <SeriesFigure
           points={series.points}
           metric={view.metric}
-          interval={view.interval}
+          interval={interval}
           showTable={showTable}
         />
       )}

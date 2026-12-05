@@ -14,12 +14,17 @@ function periodTiles({ users, quizzes, initiatives }: Overview): Tile[] {
     {
       label: "Quizzes respondidos",
       value: formatInteger(quizzes.submissions),
-      detail: `por ${plural(quizzes.participants, "participante", "participantes")}`,
+      detail: "nos meses do período",
     },
     {
       label: "Pontuação média",
-      value: quizzes.submissions > 0 ? formatDecimal(quizzes.average_points) : "—",
-      detail: quizzes.submissions > 0 ? "por quiz respondido" : "sem quizzes no período",
+      value: quizzes.hidden ? "—" : formatDecimal(quizzes.average_points),
+      detail:
+        quizzes.submissions === 0
+          ? "sem quizzes no período"
+          : quizzes.hidden
+            ? "oculta: menos de 5 respostas"
+            : "por quiz respondido",
     },
     {
       label: "Novas iniciativas",
