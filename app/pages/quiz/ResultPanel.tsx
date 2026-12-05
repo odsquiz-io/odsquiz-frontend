@@ -20,7 +20,7 @@ export function ResultPanel({ result }: { result: QuizResult }) {
     >
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
         <div>
-          <p className={eyebrow}>Resultado registrado</p>
+          <p className={eyebrow}>Seu resultado</p>
           <h2
             ref={focusOnMount}
             id="quiz-result-title"
@@ -30,8 +30,9 @@ export function ResultPanel({ result }: { result: QuizResult }) {
             Obrigado por responder!
           </h2>
           <p className="mt-6 text-lg leading-relaxed text-[var(--color-muted)]">
-            Sua pontuação foi salva na sua conta. Veja qual objetivo somou mais
-            pontos nas suas respostas e como os outros se comparam.
+            Veja qual objetivo somou mais pontos nas suas respostas e como os
+            outros se comparam. Este resultado não fica guardado na sua conta:
+            se quiser consultá-lo depois, salve uma imagem desta tela.
           </p>
           <p className="mt-10">
             <span className="block origin-bottom-left font-display text-[clamp(4.5rem,14vw,8.5rem)] font-extrabold leading-[0.85] tabular-nums [font-stretch:75%] motion-safe:animate-[zoom_900ms_cubic-bezier(0.2,0.8,0.2,1)_both]">

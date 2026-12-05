@@ -44,9 +44,11 @@ export function TrendPanel({
   className?: string;
 }) {
   const config = periodMetric(metric);
+  // Quiz answers keep only their month.
+  const bucket = config.monthly ? "month" : interval;
   const state = useMetrics(
     "timeseries",
-    `${query}&metric=${metric}&interval=${interval}`,
+    `${query}&metric=${metric}&interval=${bucket}`,
     seriesFrom,
   );
 
@@ -55,7 +57,7 @@ export function TrendPanel({
       id="overview-trend"
       className={className}
       title="Evolução"
-      description={`${config.label} por ${intervalNouns[interval]}. Escolha outro indicador nos cartões acima.`}
+      description={`${config.label} por ${intervalNouns[bucket]}. Escolha outro indicador nos cartões acima.`}
       state={state}
       height={TREND_HEIGHT}
       isEmpty={(series) => series.points.every((point) => point.value === 0)}

@@ -64,7 +64,7 @@ export default function Quiz() {
 
   async function handleSubmit() {
     if (!token) {
-      setMessage("Entre na sua conta para salvar sua pontuação.");
+      setMessage("Entre na sua conta para enviar suas respostas.");
       return;
     }
 
@@ -139,11 +139,37 @@ export default function Quiz() {
       ) : questions.length > 0 ? (
         <div className="mt-12">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <p className="max-w-4xl text-sm text-[var(--color-muted)]">
-              Ao enviar, suas respostas e sua pontuação ficam guardadas na sua
-              conta. Veja como usamos esses dados na{" "}
-              <NewTabLink href="/privacy">política de privacidade</NewTabLink>.
-            </p>
+            <section
+              aria-labelledby="quiz-privacy-title"
+              className="max-w-4xl text-sm text-[var(--color-muted)]"
+            >
+              <h2
+                id="quiz-privacy-title"
+                className="font-bold text-[var(--color-app-foreground)]"
+              >
+                Como usamos suas respostas
+              </h2>
+              <ul className="mt-2 grid list-disc gap-1 pl-5">
+                <li>
+                  Elas não ficam ligadas à sua conta. Guardamos só o mês do
+                  envio e a sua cidade, ou só o estado quando menos de 5 pessoas
+                  com conta moram na mesma cidade.
+                </li>
+                <li>
+                  Servem para estatísticas gerais sobre as comunidades, que
+                  nunca mostram grupos com menos de 5 respostas.
+                </li>
+                <li>Seu resultado aparece no fim e não fica salvo no seu perfil.</li>
+                <li>
+                  Toda pergunta tem uma opção que não soma pontos, como “Não sei
+                  responder”.
+                </li>
+              </ul>
+              <p className="mt-2">
+                Veja os detalhes na{" "}
+                <NewTabLink href="/privacy">política de privacidade</NewTabLink>.
+              </p>
+            </section>
             <ol aria-label="Perguntas do quiz" className="mt-6 grid max-w-4xl gap-4">
               {questions.map((question) => (
                 <QuestionCard

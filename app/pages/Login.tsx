@@ -6,7 +6,7 @@ export default function Login() {
     <AuthPage
       label="Que bom ter você aqui"
       title="Entrar"
-      intro="Entre para enviar suas respostas do quiz, guardar sua pontuação e encontrar no mapa quem já faz a diferença perto de você."
+      intro="Entre para enviar suas respostas do quiz e encontrar no mapa quem já faz a diferença perto de você."
     >
       <AuthForm mode="login" />
     </AuthPage>

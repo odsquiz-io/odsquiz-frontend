@@ -95,10 +95,12 @@ export function KpiCards({
                     <span className="text-3xl font-semibold tracking-tight text-[var(--admin-text)]">
                       {formatInteger(value)}
                     </span>
-                    <Delta value={value} before={before} />
+                    {item.monthly ? null : <Delta value={value} before={before} />}
                   </span>
                   <span className="mt-auto pt-1 text-[0.6875rem] leading-4 text-[var(--admin-muted)]">
-                    {formatInteger(before)} nos {length} anteriores
+                    {item.monthly
+                      ? "nos meses do período"
+                      : `${formatInteger(before)} nos ${length} anteriores`}
                   </span>
                 </span>
               </label>

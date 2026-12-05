@@ -44,7 +44,7 @@ export function PlacesPanel({
       id="metrics-places"
       className={className}
       title="Por localidade"
-      description="Usuários e iniciativas ativos hoje; quizzes respondidos no período."
+      description="Usuários e iniciativas ativos hoje; quizzes respondidos nos meses do período, com a cidade só onde há 5 contas ou mais."
       actions={
         <Segmented
           label="Agrupar por"

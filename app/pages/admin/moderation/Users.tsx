@@ -134,7 +134,7 @@ export default function Users() {
       key: "activity",
       header: "Atividade",
       className: "text-[var(--admin-muted)]",
-      cell: (user) => <Activity quizzes={user.quizzes} initiatives={user.initiatives} />,
+      cell: (user) => <Activity initiatives={user.initiatives} />,
     },
     {
       key: "created",
@@ -252,13 +252,10 @@ function userActions(user: AdminUser): { action: UserAction; disabledReason?: st
   ];
 }
 
-function Activity({ initiatives, quizzes }: { initiatives: number; quizzes: number }) {
-  const parts = [
-    count(quizzes, "quiz", "quizzes"),
-    count(initiatives, "iniciativa", "iniciativas"),
-  ].filter(Boolean);
+function Activity({ initiatives }: { initiatives: number }) {
+  const text = count(initiatives, "iniciativa", "iniciativas");
 
-  return parts.length ? <span className="whitespace-nowrap">{parts.join(" · ")}</span> : none;
+  return text ? <span className="whitespace-nowrap">{text}</span> : none;
 }
 
 function count(value: number, one: string, many: string) {

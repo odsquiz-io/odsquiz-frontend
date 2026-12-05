@@ -15,9 +15,8 @@ import { Feedback } from "./initiatives/InitiativesList";
 import { AccountDetails } from "./profile/AccountDetails";
 import { InitiativeGrid } from "./profile/InitiativeGrid";
 import { Invitations, Memberships } from "./profile/Participation";
-import { QuizHistory } from "./profile/QuizHistory";
+import { QuizNotice } from "./profile/QuizNotice";
 import { useParticipation } from "./profile/useParticipation";
-import { fetchQuizSubmissions } from "./quiz/api";
 
 type Loaded<T> = { token: string; data?: T; error?: string };
 
@@ -66,14 +65,13 @@ function useTokenData<T>(
 export default function Profile() {
   const token = useAuthToken();
   const { status, user } = useSession();
-  const quizzes = useTokenData(token, fetchQuizSubmissions);
   const initiatives = useTokenData(token, fetchMyInitiatives);
   const { participation, accepted, declined, left } = useParticipation(token);
   // Tied to the token, like the loaded data, so a sign-in in another tab never reopens the editor.
   const [editingToken, setEditingToken] = useState<string | null>();
   const editing = Boolean(token) && editingToken === token;
   const ready =
-    Boolean(token && quizzes && initiatives && participation) && status !== "loading";
+    Boolean(token && initiatives && participation) && status !== "loading";
 
   function setEditing(open: boolean) {
     setEditingToken(open ? token : null);
@@ -94,12 +92,7 @@ export default function Profile() {
             </span>
           }
           actions={
-            ready ? (
-              <ProfileFacts
-                quizzes={quizzes?.data?.length}
-                initiatives={initiatives?.data?.length}
-              />
-            ) : undefined
+            ready ? <ProfileFacts initiatives={initiatives?.data?.length} /> : undefined
           }
         >
           {token === null ? null : (
@@ -130,19 +123,12 @@ export default function Profile() {
               <SectionHeader
                 animated={false}
                 id="quizzes-title"
-                label="Seus quizzes"
-                title="Sua realidade, quiz a quiz."
-              >
-                Cada resultado fica guardado na sua conta, com os pontos por
-                objetivo.
-              </SectionHeader>
-              {quizzes?.data ? (
-                <div className="mt-12">
-                  <QuizHistory submissions={quizzes.data} />
-                </div>
-              ) : (
-                <LoadError error={quizzes?.error} />
-              )}
+                label="Seu quiz"
+                title="Qual ODS tem mais a ver com você?"
+              />
+              <div className="mt-12">
+                <QuizNotice />
+              </div>
             </section>
 
             <section aria-labelledby="initiatives-title" className="pt-24">
@@ -268,19 +254,9 @@ function LoadError({ error }: { error?: string }) {
   );
 }
 
-function ProfileFacts({
-  initiatives,
-  quizzes,
-}: {
-  initiatives?: number;
-  quizzes?: number;
-}) {
+function ProfileFacts({ initiatives }: { initiatives?: number }) {
   return (
     <div className="flex gap-10">
-      <Fact
-        value={quizzes}
-        label={quizzes === 1 ? "quiz respondido" : "quizzes respondidos"}
-      />
       <Fact
         value={initiatives}
         label={initiatives === 1 ? "iniciativa cadastrada" : "iniciativas cadastradas"}

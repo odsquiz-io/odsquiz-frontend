@@ -8,8 +8,8 @@ export type Overview = {
   };
   quizzes: {
     submissions: number;
-    participants: number;
     average_points: number;
+    hidden: boolean;
   };
   initiatives: {
     total: number;
@@ -40,6 +40,11 @@ export type GoalMetrics = {
   people_served: number;
 };
 
+// Quiz results of fewer than 5 answers come back as zero with hidden set, to protect who answered.
+export type QuizGroup = { responses: number; hidden: boolean };
+
+export type GoalsResult = QuizGroup & { goals: GoalMetrics[] };
+
 export type QuestionOption = { value: number; label: string; count: number };
 
 export type QuestionMetrics = {
@@ -49,6 +54,8 @@ export type QuestionMetrics = {
   answers: number;
   options: QuestionOption[];
 };
+
+export type QuestionsResult = QuizGroup & { questions: QuestionMetrics[] };
 
 export type PlaceMetrics = {
   state: string;
