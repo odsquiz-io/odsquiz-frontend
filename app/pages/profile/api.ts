@@ -25,10 +25,23 @@ export async function updateAccount(account: AccountUpdate, token: string) {
   }
 
   if (!response.ok) {
-    throw new Error(errorMessage(response.status));
+    const code = (payload as { code?: unknown } | null)?.code;
+    throw new AccountUpdateError(
+      errorMessage(response.status),
+      typeof code === "string" ? code : undefined,
+    );
   }
 
   return payload as SessionUser;
+}
+
+export class AccountUpdateError extends Error {
+  code?: string;
+
+  constructor(message: string, code?: string) {
+    super(message);
+    this.code = code;
+  }
 }
 
 async function readPayload(response: Response): Promise<unknown> {

@@ -1,3 +1,4 @@
+import { isEmail } from "@/lib/validation";
 import type {
   InitiativeFieldErrors,
   InitiativeFormState,
@@ -8,6 +9,8 @@ export const DESCRIPTION_MAX_LENGTH = 2000;
 export const CAPTION_MAX_LENGTH = 200;
 
 export const WEBSITE_MAX_LENGTH = 255;
+
+export const IMPACT_MAX = 10_000_000;
 
 // Counts characters as the API does, so an emoji counts once.
 export function textLength(value: string) {
@@ -39,11 +42,14 @@ export function validateInitiativeForm(form: InitiativeFormState) {
   requireText(errors, form, "cep", "Informe o CEP.");
   requireText(errors, form, "actingArea", "Informe a área de atuação.");
   requireText(errors, form, "type", "Informe o tipo.");
+  checkText(errors, form, "name", 120, initiativeMessages.invalid_name);
+  checkText(errors, form, "actingArea", 120, initiativeMessages.invalid_acting_area);
+  checkText(errors, form, "address", 255, initiativeMessages.invalid_address);
 
   if (!form.emailOwner.trim()) {
     errors.emailOwner = "Informe o e-mail de contato.";
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.emailOwner.trim())) {
-    errors.emailOwner = "Informe um e-mail válido.";
+  } else if (!isEmail(form.emailOwner)) {
+    errors.emailOwner = initiativeMessages.invalid_email;
   }
 
   if (normalizeWhatsapp(form.whatsapp) === undefined) {
@@ -60,14 +66,14 @@ export function validateInitiativeForm(form: InitiativeFormState) {
 
   if (!form.impact.trim()) {
     errors.impact = "Informe o impacto.";
-  } else if (!Number.isInteger(impact) || impact < 0) {
-    errors.impact = "Use um número inteiro igual ou maior que zero.";
+  } else if (!Number.isInteger(impact) || impact < 0 || impact > IMPACT_MAX) {
+    errors.impact = initiativeMessages.invalid_impact;
   }
 
   if (!form.mainODS.trim()) {
     errors.mainODS = "Informe o ODS principal.";
   } else if (!Number.isInteger(mainODS) || mainODS < 1 || mainODS > 17) {
-    errors.mainODS = "Use um número entre 1 e 17.";
+    errors.mainODS = initiativeMessages.invalid_main_ods;
   }
 
   if (textLength(form.description) > DESCRIPTION_MAX_LENGTH) {
@@ -76,6 +82,22 @@ export function validateInitiativeForm(form: InitiativeFormState) {
 
   return errors;
 }
+
+// Messages for the API's field codes; the location codes point to the CEP search.
+export const initiativeMessages = {
+  invalid_name: "Use de 2 a 120 caracteres, com pelo menos uma letra.",
+  invalid_type: "Escolha um tipo da lista.",
+  invalid_acting_area: "Descreva a área com palavras, como Centro, Nova Friburgo - RJ.",
+  invalid_impact: "Use um número inteiro de 0 a 10.000.000.",
+  invalid_main_ods: "Use um número entre 1 e 17.",
+  invalid_address: "Informe o endereço com o nome da rua.",
+  invalid_email: "Informe um e-mail válido.",
+  invalid_cep: "Informe um CEP válido, com 8 números.",
+  cep_state_mismatch: "Esse CEP não confere com o estado encontrado. Busque o CEP de novo.",
+  invalid_city: "Não foi possível confirmar a cidade deste CEP. Busque o CEP de novo.",
+  invalid_state: "Não foi possível confirmar o estado deste CEP. Busque o CEP de novo.",
+  invalid_location: "O marcador precisa ficar no Brasil. Busque o CEP de novo.",
+} as const;
 
 export const contactErrors = {
   whatsapp: "Informe o número com DDD, como (22) 99999-9999.",
@@ -135,6 +157,22 @@ export function normalizeWebsite(value: string) {
       : undefined;
   } catch {
     return undefined;
+  }
+}
+
+// Text fields need 2 to maxLength characters with at least one letter, as in the API.
+function checkText(
+  errors: InitiativeFieldErrors,
+  form: InitiativeFormState,
+  field: keyof InitiativeFormState,
+  maxLength: number,
+  message: string,
+) {
+  const value = form[field].trim().replace(/\s+/g, " ");
+  const length = Array.from(value).length;
+
+  if (value && !errors[field] && (length < 2 || length > maxLength || !/\p{L}/u.test(value))) {
+    errors[field] = message;
   }
 }
 
