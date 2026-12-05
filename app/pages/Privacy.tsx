@@ -42,10 +42,10 @@ const dataUses = [
   },
   {
     title: "Cópias de segurança",
-    data: "Uma cópia de todo o banco de dados, feita sempre que o site é desligado para economizar recursos.",
-    purpose: "Recuperar os dados quando o site é ligado de novo.",
+    data: "Uma cópia de todo o banco de dados, feita todos os dias, e um registro de cada alteração, que permite voltar o banco para qualquer momento dos últimos 7 dias.",
+    purpose: "Recuperar os dados em caso de falha, erro ou ataque.",
     basis: "Legítimo interesse (LGPD, art. 7º, IX).",
-    retention: "Cada cópia é apagada 30 dias depois de ser substituída pela seguinte. Por isso, dados excluídos ainda podem ficar nelas por algum tempo.",
+    retention: "As cópias diárias são apagadas depois de cerca de um mês, e o registro de alterações, depois de 7 dias. Por isso, dados excluídos ainda podem ficar nas cópias por cerca de um mês.",
   },
   {
     title: "No seu navegador",
