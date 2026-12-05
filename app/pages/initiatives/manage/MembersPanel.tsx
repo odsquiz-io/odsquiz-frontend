@@ -19,6 +19,7 @@ const inviteErrors = new Set([
   "already_member",
   "target_suspended",
   "invalid_request",
+  "invalid_email",
 ]);
 
 type Loaded = { list?: MembersList; error?: string };

@@ -3,6 +3,7 @@ import { cityState, lookupCep, states } from "@/lib/cep";
 import type { Coordinates, Initiative, InitiativeFormState, Place } from "./types";
 import {
   contactErrors,
+  initiativeMessages,
   normalizeInstagram,
   normalizeWebsite,
   normalizeWhatsapp,
@@ -159,6 +160,7 @@ const codeMessages: Record<string, string> = {
   invalid_whatsapp: contactErrors.whatsapp,
   invalid_instagram: contactErrors.instagram,
   invalid_website: contactErrors.website,
+  ...initiativeMessages,
   photo_not_found: "Esta foto não existe mais.",
   photo_limit_reached: "A iniciativa já tem 12 fotos. Exclua uma para enviar outra.",
   storage_unavailable:

@@ -19,6 +19,15 @@ import {
 import { storeAuthToken } from "@/lib/auth";
 import { lookupCep, states } from "@/lib/cep";
 import { LEGAL_VERSION, MINIMUM_AGE } from "@/lib/legal";
+import {
+  accountFieldErrors,
+  fieldMessages,
+  isCep,
+  isCityName,
+  isEmail,
+  isPersonName,
+  PASSWORD_MIN_LENGTH,
+} from "@/lib/validation";
 
 type AuthMode = "login" | "signup";
 
@@ -29,15 +38,6 @@ type AuthFormProps = {
 type AuthField = "name" | "email" | "password" | "cep" | "city" | "state" | "terms";
 
 type AuthFieldErrors = Partial<Record<AuthField, string>>;
-
-type ApiErrorCode =
-  | "account_suspended"
-  | "email_already_exists"
-  | "internal_error"
-  | "invalid_credentials"
-  | "invalid_request"
-  | "terms_not_accepted"
-  | "user_not_found";
 
 type AuthResponse = {
   token?: string;
@@ -71,26 +71,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function getApiErrorCode(payload: unknown): ApiErrorCode | undefined {
+function getApiErrorCode(payload: unknown) {
   if (!isRecord(payload)) {
     return undefined;
   }
 
   const { code } = payload as ApiErrorPayload;
-
-  if (
-    code === "account_suspended" ||
-    code === "email_already_exists" ||
-    code === "internal_error" ||
-    code === "invalid_credentials" ||
-    code === "invalid_request" ||
-    code === "terms_not_accepted" ||
-    code === "user_not_found"
-  ) {
-    return code;
-  }
-
-  return undefined;
+  return typeof code === "string" ? code : undefined;
 }
 
 function getFallbackErrorMessage(status: number, mode: AuthMode) {
@@ -159,6 +146,16 @@ function getApiErrorResult(
     return { message: unavailableMessage };
   }
 
+  const fieldError = code && mode === "signup" ? accountFieldErrors[code] : undefined;
+
+  if (fieldError) {
+    const [field, fieldMessage] = fieldError;
+    return {
+      fieldErrors: { [field as AuthField]: fieldMessage },
+      message: "Corrija os campos destacados.",
+    };
+  }
+
   return { message: getFallbackErrorMessage(response.status, mode) };
 }
 
@@ -200,26 +197,32 @@ function validateAuthForm({
 
   if (isSignup && !name.trim()) {
     errors.name = "Informe seu nome.";
+  } else if (isSignup && !isPersonName(name)) {
+    errors.name = fieldMessages.name;
   }
 
   if (!trimmedEmail) {
     errors.email = "Informe seu e-mail.";
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-    errors.email = "Digite um e-mail válido, como nome@exemplo.com.";
+  } else if (!isEmail(trimmedEmail)) {
+    errors.email = fieldMessages.email;
   }
 
   if (!password) {
     errors.password = "Informe sua senha.";
-  } else if (password.length < 5) {
-    errors.password = "A senha precisa ter pelo menos 5 caracteres.";
+  } else if (isSignup && password.length < PASSWORD_MIN_LENGTH) {
+    errors.password = `A senha precisa ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`;
   }
 
   if (isSignup && cepDigits.length !== 8) {
     errors.cep = "Informe um CEP com 8 números.";
+  } else if (isSignup && !isCep(cepDigits)) {
+    errors.cep = fieldMessages.cep;
   }
 
   if (isSignup && !city.trim()) {
     errors.city = "Informe sua cidade.";
+  } else if (isSignup && !isCityName(city)) {
+    errors.city = fieldMessages.cityFormat;
   }
 
   if (isSignup && !state) {
@@ -411,9 +414,9 @@ export function AuthForm({ mode }: AuthFormProps) {
             autoComplete={isSignup ? "new-password" : "current-password"}
             error={fieldErrors.password}
             field="password"
-            hint={isSignup ? "Use pelo menos 5 caracteres." : undefined}
+            hint={isSignup ? `Use pelo menos ${PASSWORD_MIN_LENGTH} caracteres.` : undefined}
             label="Senha"
-            minLength={5}
+            minLength={isSignup ? PASSWORD_MIN_LENGTH : undefined}
             type="password"
             value={password}
             onChange={(value) => {

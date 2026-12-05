@@ -16,7 +16,14 @@ import {
   surface,
 } from "@/components/styles";
 import { formatCep, lookupCep, states } from "@/lib/cep";
-import { updateAccount } from "./api";
+import {
+  accountFieldErrors,
+  fieldMessages,
+  isCep,
+  isCityName,
+  isPersonName,
+} from "@/lib/validation";
+import { AccountUpdateError, updateAccount } from "./api";
 
 type AccountField = "name" | "cep" | "city" | "state";
 
@@ -36,17 +43,33 @@ function focusOnMount(node: HTMLElement | null) {
 
 function validate(form: AccountValues) {
   const errors: AccountFieldErrors = {};
+  // CEP, city and state are saved together or cleared together.
+  const hasLocation = Boolean(form.cep.trim() || form.city.trim() || form.state);
 
   if (!form.name.trim()) {
     errors.name = "Informe seu nome.";
+  } else if (!isPersonName(form.name)) {
+    errors.name = fieldMessages.name;
   }
 
   if (form.cep.trim() && !/^\d{5}-?\d{3}$/.test(form.cep.trim())) {
     errors.cep = "O CEP precisa ter 8 números.";
+  } else if (form.cep.trim() && !isCep(form.cep)) {
+    errors.cep = fieldMessages.cep;
+  } else if (hasLocation && !form.cep.trim()) {
+    errors.cep = "Informe o CEP.";
+  }
+
+  if (form.city.trim() && !isCityName(form.city)) {
+    errors.city = fieldMessages.cityFormat;
+  } else if (hasLocation && !form.city.trim()) {
+    errors.city = "Informe a cidade.";
   }
 
   if (form.state && !states.includes(form.state)) {
     errors.state = "Escolha um estado da lista.";
+  } else if (hasLocation && !form.state) {
+    errors.state = "Selecione o estado.";
   }
 
   return errors;
@@ -151,6 +174,17 @@ export function AccountForm({
       }
 
       setSaving(false);
+
+      const fieldError =
+        error instanceof AccountUpdateError && error.code ? accountFieldErrors[error.code] : undefined;
+
+      if (fieldError && fieldError[0] in form) {
+        const [field, fieldMessage] = fieldError;
+        flushSync(() => setErrors((currentErrors) => ({ ...currentErrors, [field]: fieldMessage })));
+        document.getElementById(`account-${field}`)?.focus();
+        return;
+      }
+
       setMessage(
         error instanceof TypeError
           ? "Não foi possível conectar ao serviço de contas. Tente de novo."

@@ -79,6 +79,25 @@ const contacts: Record<ContactField, (value: string) => string | undefined> = {
   },
 };
 
+// Fields that show each API error code; location codes point to the CEP search.
+const apiErrorFields: Record<string, InitiativeFormField> = {
+  invalid_name: "name",
+  invalid_type: "type",
+  invalid_acting_area: "actingArea",
+  invalid_impact: "impact",
+  invalid_main_ods: "mainODS",
+  invalid_address: "address",
+  invalid_email: "emailOwner",
+  invalid_cep: "cep",
+  cep_state_mismatch: "cep",
+  invalid_city: "cep",
+  invalid_state: "cep",
+  invalid_location: "cep",
+  invalid_whatsapp: "whatsapp",
+  invalid_instagram: "instagram",
+  invalid_website: "website",
+};
+
 function isContactField(field: string): field is ContactField {
   return Object.hasOwn(contacts, field);
 }
@@ -386,11 +405,15 @@ export function InitiativeForm({
         signOutSuspended();
       }
 
-      const field = error instanceof RequestError ? error.code?.replace(/^invalid_/, "") : undefined;
+      const field =
+        error instanceof RequestError && error.code ? apiErrorFields[error.code] : undefined;
 
-      if (field && isContactField(field)) {
+      if (field) {
         flushSync(() =>
-          setFieldErrors((currentErrors) => ({ ...currentErrors, [field]: contactErrors[field] })),
+          setFieldErrors((currentErrors) => ({
+            ...currentErrors,
+            [field]: (error as RequestError).message,
+          })),
         );
         formElement.querySelector<HTMLElement>(`#initiative-${field}`)?.focus();
         return;
