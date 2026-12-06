@@ -1,6 +1,6 @@
 // The terms of use and the privacy policy share one version: the date they took effect.
 // Signup sends it, so each account records which text was accepted.
-export const LEGAL_VERSION = "2026-12-05";
+export const LEGAL_VERSION = "2026-12-06";
 
 export const MINIMUM_AGE = 16;
 

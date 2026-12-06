@@ -1,5 +1,5 @@
-import { formatPoints, goalFor, rankScores } from "./goals";
-import type { OdsScore } from "./types";
+import { MAX_POINTS, rankAverages, type GoalAverage } from "./averages";
+import { formatPoints, goalFor } from "./goals";
 
 export function ScoreBars({
   className = "",
@@ -8,10 +8,9 @@ export function ScoreBars({
 }: {
   className?: string;
   delay?: number;
-  scores: OdsScore[];
+  scores: GoalAverage[];
 }) {
-  const ranked = rankScores(scores);
-  const topPoints = ranked[0]?.points || 1;
+  const ranked = rankAverages(scores);
 
   return (
     <ol className={`grid gap-5 ${className}`}>
@@ -37,8 +36,14 @@ export function ScoreBars({
                   {goal.name}
                 </span>
                 <span className="shrink-0 text-sm tabular-nums">
-                  <span className="font-bold">{formatPoints(score.points)}</span>{" "}
-                  <span className="text-[var(--color-muted)]">pontos</span>
+                  {score.average === undefined ? (
+                    <span className="text-[var(--color-muted)]">sem resposta</span>
+                  ) : (
+                    <>
+                      <span className="font-bold">{formatPoints(score.average)}</span>{" "}
+                      <span className="text-[var(--color-muted)]">de {MAX_POINTS}</span>
+                    </>
+                  )}
                 </span>
               </p>
               <div
@@ -48,7 +53,7 @@ export function ScoreBars({
                 <div
                   className="h-full origin-left rounded-full motion-safe:animate-[draw_900ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
                   style={{
-                    width: `${(score.points / topPoints) * 100}%`,
+                    width: `${((score.average ?? 0) / MAX_POINTS) * 100}%`,
                     backgroundColor: goal.color,
                     animationDelay: `${delay + index * 70}ms`,
                   }}

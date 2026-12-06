@@ -1,8 +1,8 @@
+import { MAX_POINTS, type GoalAverage } from "./averages";
 import { formatPoints, goalFor } from "./goals";
-import type { OdsScore } from "./types";
 
-export function BestGoal({ score }: { score?: OdsScore }) {
-  if (!score) {
+export function BestGoal({ score }: { score?: GoalAverage }) {
+  if (score?.average === undefined) {
     return (
       <p className="self-end rounded-lg border-2 border-dashed border-[var(--color-header-border)] p-6 text-lg text-[var(--color-muted)] sm:p-8">
         Nenhum objetivo somou pontos com as respostas que você marcou.
@@ -30,7 +30,9 @@ export function BestGoal({ score }: { score?: OdsScore }) {
       </p>
       {goal.statement ? <p className="mt-3 flex-1 leading-relaxed">{goal.statement}.</p> : null}
       <div className="mt-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-t border-current/30 pt-4">
-        <p className="font-bold tabular-nums">{formatPoints(score.points)} pontos</p>
+        <p className="font-bold tabular-nums">
+          {formatPoints(score.average)} de {MAX_POINTS} pontos em média
+        </p>
         <a
           href={`https://brasil.un.org/pt-br/sdgs/${goal.number}`}
           target="_blank"

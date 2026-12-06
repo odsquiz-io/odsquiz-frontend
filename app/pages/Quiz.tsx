@@ -135,7 +135,7 @@ export default function Quiz() {
       </div>
 
       {result ? (
-        <ResultPanel result={result} />
+        <ResultPanel questions={questions} result={result} selections={selections} />
       ) : questions.length > 0 ? (
         <div className="mt-12">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -160,6 +160,11 @@ export default function Quiz() {
                   nunca mostram grupos com menos de 5 respostas.
                 </li>
                 <li>Seu resultado aparece no fim e não fica salvo no seu perfil.</li>
+                <li>
+                  No fim, sugerimos iniciativas do seu estado nos objetivos com
+                  a menor média de pontos. A escolha é feita no seu navegador,
+                  e esses objetivos não são enviados nem guardados.
+                </li>
                 <li>
                   Toda pergunta tem uma opção que não soma pontos, como “Não sei
                   responder”.
