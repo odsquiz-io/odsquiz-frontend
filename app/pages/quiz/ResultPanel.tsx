@@ -1,17 +1,27 @@
-import Link from "next/link";
-import { OdsBand } from "@/components/OdsBand";
-import { eyebrow, primaryButton, surface } from "@/components/styles";
+import { useMemo } from "react";
+import { eyebrow } from "@/components/styles";
+import { goalAverages, topAverage, weakestGoals } from "./averages";
 import { BestGoal } from "./BestGoal";
-import { formatPoints, topScore } from "./goals";
+import { formatPoints } from "./goals";
 import { ScoreBars } from "./ScoreBars";
-import type { QuizResult } from "./types";
+import { Suggestions } from "./Suggestions";
+import type { QuizQuestion, QuizResult } from "./types";
 
 function focusOnMount(node: HTMLElement | null) {
   node?.focus();
 }
 
-export function ResultPanel({ result }: { result: QuizResult }) {
-  const scores = result.ods_scores ?? [];
+export function ResultPanel({
+  questions,
+  result,
+  selections,
+}: {
+  questions: QuizQuestion[];
+  result: QuizResult;
+  selections: Record<string, string>;
+}) {
+  const averages = useMemo(() => goalAverages(questions, selections), [questions, selections]);
+  const weakest = useMemo(() => weakestGoals(averages), [averages]);
 
   return (
     <section
@@ -30,9 +40,10 @@ export function ResultPanel({ result }: { result: QuizResult }) {
             Obrigado por responder!
           </h2>
           <p className="mt-6 text-lg leading-relaxed text-[var(--color-muted)]">
-            Veja qual objetivo somou mais pontos nas suas respostas e como os
-            outros se comparam. Este resultado não fica guardado na sua conta:
-            se quiser consultá-lo depois, salve uma imagem desta tela.
+            Veja qual objetivo teve a maior média de pontos nas suas respostas,
+            como os outros se comparam e iniciativas perto de você. Este
+            resultado não fica guardado na sua conta: se quiser consultá-lo
+            depois, salve uma imagem desta tela.
           </p>
           <p className="mt-10">
             <span className="block origin-bottom-left font-display text-[clamp(4.5rem,14vw,8.5rem)] font-extrabold leading-[0.85] tabular-nums [font-stretch:75%] motion-safe:animate-[zoom_900ms_cubic-bezier(0.2,0.8,0.2,1)_both]">
@@ -42,37 +53,24 @@ export function ResultPanel({ result }: { result: QuizResult }) {
           </p>
         </div>
 
-        <BestGoal score={topScore(scores)} />
+        <BestGoal score={topAverage(averages)} />
       </div>
 
-      {scores.length > 0 ? (
+      {averages.length > 0 ? (
         <div className="mt-20">
           <h3 className="text-2xl font-extrabold [font-stretch:85%] sm:text-3xl">
-            Pontos por objetivo
+            Média por objetivo
           </h3>
           <p className="mt-2 text-[var(--color-muted)]">
-            Do maior para o menor, entre os objetivos que aparecem no quiz.
+            Média de pontos por pergunta, de 100 a 400, da maior para a menor.
+            Respostas como “Não sei responder” ficam fora da média.
           </p>
 
-          <ScoreBars scores={scores} className="mt-8" />
+          <ScoreBars scores={averages} className="mt-8" />
         </div>
       ) : null}
 
-      <div className={`mt-20 overflow-hidden ${surface}`}>
-        <OdsBand className="h-1.5" />
-        <div className="flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-xl">
-            <h3 className="text-2xl font-extrabold [font-stretch:85%]">E agora?</h3>
-            <p className="mt-2 text-[var(--color-muted)]">
-              Conheça quem já atua pelos ODS perto de você e cadastre as
-              iniciativas que você conhece.
-            </p>
-          </div>
-          <Link href="/initiatives" className={`shrink-0 self-start md:self-auto ${primaryButton}`}>
-            Ver iniciativas no mapa
-          </Link>
-        </div>
-      </div>
+      <Suggestions goals={weakest} />
     </section>
   );
 }

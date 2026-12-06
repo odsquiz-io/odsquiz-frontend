@@ -8,14 +8,14 @@ const dataUses = [
   {
     title: "Conta",
     data: "Nome, e-mail, senha, CEP, cidade e estado, além da versão dos termos que você aceitou e da data do aceite. A senha é guardada embaralhada, em um formato que não permite descobri-la.",
-    purpose: "Criar e proteger sua conta, mostrar seu perfil, gerar estatísticas por cidade e registrar que você aceitou os termos.",
+    purpose: "Criar e proteger sua conta, mostrar seu perfil, sugerir iniciativas perto de você, gerar estatísticas por cidade e registrar que você aceitou os termos.",
     basis: "Cumprir os termos de uso, que são o contrato entre você e o ODS Quiz (LGPD, art. 7º, V).",
     retention: "Enquanto sua conta existir.",
   },
   {
     title: "Respostas do quiz",
     data: "As opções que você escolhe e a pontuação calculada, sem ligação com sua conta: só com o mês do envio e o lugar onde você mora. A cidade só é guardada quando pelo menos 5 pessoas com conta moram nela; senão, fica só o estado, e só quando pelo menos 5 pessoas com conta moram nele. Sua conta não guarda seu resultado nem quando você respondeu. Algumas perguntas tratam de temas delicados, como renda, violência e discriminação; todas têm uma opção que não soma pontos, como “Não sei responder”.",
-    purpose: "Mostrar seu resultado no fim do quiz e gerar estatísticas gerais sobre as comunidades, que não mostram grupos com menos de 5 respostas.",
+    purpose: "Mostrar seu resultado no fim do quiz, com sugestões de iniciativas do seu estado nos objetivos com a menor média de pontos, e gerar estatísticas gerais sobre as comunidades, que não mostram grupos com menos de 5 respostas. As sugestões são escolhidas no seu navegador, com a mesma lista de iniciativas do mapa: esses objetivos não são enviados nem guardados.",
     basis: "Seu consentimento, dado quando você envia o quiz (LGPD, art. 7º, I). Se não quiser enviar suas respostas, basta não enviar o quiz: o resto do site continua disponível. Depois de misturadas às de outras pessoas, as respostas passam a ser dados anonimizados, que a LGPD não considera dados pessoais (art. 12).",
     retention: "As respostas esperam numa fila até que outras pessoas também respondam, para serem guardadas juntas, em grupos de pelo menos 5 envios. Até lá, uma análise técnica do banco de dados ainda poderia ligá-las ao seu envio. Depois, ficam guardadas sem prazo, já anonimizadas.",
   },
