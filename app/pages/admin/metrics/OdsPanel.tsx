@@ -12,12 +12,12 @@ import {
   type TooltipContentProps,
   type YAxisTickContentProps,
 } from "recharts";
-import { findGoal, odsGoals, type OdsGoal } from "@/lib/ods";
+import { findGoal, goalAccent, odsGoals, type OdsGoal } from "@/lib/ods";
 import { goalsFrom } from "./api";
 import { Segmented, TableToggle, useMediaQuery } from "./controls";
 import { formatDecimal, formatInteger, formatShare } from "./format";
 import { useMetrics } from "./hooks";
-import { Panel, SmallGroupNotice } from "./Panel";
+import { Panel } from "./Panel";
 import type { GoalMetrics } from "./types";
 
 type Measure = "average_points" | "top_count" | "initiatives" | "people_served";
@@ -33,7 +33,7 @@ const measures: {
   {
     value: "average_points",
     label: "Pontuação média",
-    description: "Média de pontos de cada ODS nos quizzes respondidos nos meses do período.",
+    description: "Média de pontos por pergunta respondida de cada ODS, de 100 a 400, nos quizzes dos meses do período.",
     empty: "Sem quizzes respondidos no período.",
     noun: "pontos em média",
     format: formatDecimal,
@@ -112,11 +112,7 @@ export function OdsPanel({
       }
       emptyMessage={config.empty}
     >
-      {({ goals, hidden }) => {
-        if (fromQuiz && hidden) {
-          return <SmallGroupNotice />;
-        }
-
+      {({ goals }) => {
         const rows = goalRows(goals, measure);
 
         return showTable ? (
@@ -212,7 +208,7 @@ function GoalChart({
             {rows.map((row) => (
               <Cell
                 key={row.goal.number}
-                fill={row.goal.color}
+                fill={goalAccent(row.goal, "var(--admin-text)")}
                 fillOpacity={selectedOds && selectedOds !== row.goal.number ? 0.3 : 1}
               />
             ))}
@@ -290,7 +286,7 @@ function GoalTooltip({
         <span
           aria-hidden="true"
           className="mt-0.5 h-0.5 w-3 shrink-0 translate-y-1.5 rounded-full"
-          style={{ backgroundColor: row.goal.color }}
+          style={{ backgroundColor: goalAccent(row.goal, "var(--admin-text)") }}
         />
         <span>
           <span className="font-semibold">ODS {row.goal.number}</span> · {row.goal.name}
@@ -356,7 +352,7 @@ function GoalTable({ rows }: { rows: GoalRow[] }) {
                   <span
                     aria-hidden="true"
                     className="inline-block size-2.5 shrink-0 rounded-[2px]"
-                    style={{ backgroundColor: row.goal.color }}
+                    style={{ backgroundColor: goalAccent(row.goal, "var(--admin-text)") }}
                   />
                   <span>
                     <span className="font-medium">{row.goal.number}</span> · {row.goal.name}

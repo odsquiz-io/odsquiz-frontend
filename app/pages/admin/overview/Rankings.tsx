@@ -6,7 +6,7 @@ import { findGoal } from "@/lib/ods";
 import { goalsFrom, placesFrom } from "../metrics/api";
 import { formatDecimal, formatInteger } from "../metrics/format";
 import { useMetrics } from "../metrics/hooks";
-import { Panel, SmallGroupNotice } from "../metrics/Panel";
+import { Panel } from "../metrics/Panel";
 import type { PlaceMetrics } from "../metrics/types";
 import { Icon } from "../ui/Icon";
 import { focusRing } from "../ui/styles";
@@ -30,7 +30,7 @@ export function GoalsRanking({
       id="overview-ods"
       className={className}
       title="ODS: maior e menor pontuação"
-      description="Pontuação média de cada ODS nos quizzes respondidos nos meses do período."
+      description="Média de pontos por pergunta respondida de cada ODS, de 100 a 400, nos quizzes dos meses do período."
       state={state}
       height={RANK_HEIGHT}
       isEmpty={({ goals, responses }) =>
@@ -38,11 +38,7 @@ export function GoalsRanking({
       }
       emptyMessage="Sem quizzes respondidos no período."
     >
-      {({ goals, hidden }) => {
-        if (hidden) {
-          return <SmallGroupNotice />;
-        }
-
+      {({ goals }) => {
         // An ODS averaging 0 has no questions or only "prefer not to say" answers, so it has no data.
         const ranked = goals
           .filter((goal) => goal.average_points > 0)

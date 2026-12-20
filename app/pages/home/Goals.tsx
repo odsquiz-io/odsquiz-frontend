@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { odsGoals } from "@/lib/ods";
+import { goalTargets, odsGoals } from "@/lib/ods";
 import { SectionHeader } from "@/components/SectionHeader";
 import { stagger } from "@/components/styles";
 
-const tileClassName =
-  "flex min-h-40 flex-col justify-between gap-4 p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-app-foreground)]";
+const tileBase =
+  "flex gap-4 p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-app-foreground)]";
+
+const tileClassName = `${tileBase} min-h-40 flex-col justify-between`;
 
 const numberClassName =
   "font-display text-5xl font-extrabold leading-none [font-stretch:75%]";
@@ -16,13 +18,15 @@ export function Goals() {
         <SectionHeader
           id="goals-title"
           label="O que são os ODS"
-          title="17 objetivos, um mesmo prazo."
+          title="18 objetivos, um mesmo prazo."
         >
           Em setembro de 2015, todos os Estados-membros da ONU adotaram a Agenda
           2030: um plano com 17 objetivos e 169 metas para acabar com a pobreza,
           proteger o planeta e garantir paz e prosperidade para todas as
-          pessoas. Eles são integrados: o que se faz por um afeta os resultados
-          dos outros. Abra cada objetivo para ler a definição oficial.
+          pessoas. O Brasil somou a eles um 18º objetivo nacional, a igualdade
+          étnico-racial, contra o racismo que atinge povos indígenas e
+          afrodescendentes. Eles são integrados: o que se faz por um afeta os
+          resultados dos outros. Abra cada objetivo para ler a definição oficial.
         </SectionHeader>
 
         <ul className="mt-12 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -51,22 +55,22 @@ export function Goals() {
                 <div className="px-4 pb-4 text-sm leading-relaxed">
                   <p>{goal.statement}.</p>
                   <a
-                    href={`https://brasil.un.org/pt-br/sdgs/${goal.number}`}
+                    href={goalTargets(goal).href}
                     target="_blank"
                     rel="noreferrer"
                     className="mt-3 inline-block font-bold underline underline-offset-4"
                   >
-                    Metas na ONU Brasil
+                    {goalTargets(goal).label}
                     <span className="sr-only"> (abre em nova guia)</span>
                   </a>
                 </div>
               </details>
             </li>
           ))}
-          <li className="build" style={stagger(5)}>
+          <li className="build col-span-full" style={stagger(0)}>
             <Link
               href="/quiz"
-              className={`${tileClassName} h-full rounded-md border-2 border-dashed border-[var(--color-app-foreground)] transition hover:bg-[var(--color-app-foreground)] hover:text-[var(--color-app-background)]`}
+              className={`${tileBase} h-full flex-col rounded-md border-2 border-dashed sm:flex-row sm:items-end sm:justify-between border-[var(--color-app-foreground)] transition hover:bg-[var(--color-app-foreground)] hover:text-[var(--color-app-background)]`}
             >
               <span className={numberClassName}>Você</span>
               <span className="text-sm font-bold leading-snug">

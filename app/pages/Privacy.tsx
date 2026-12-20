@@ -1,29 +1,33 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { textLink } from "@/components/styles";
-import { MINIMUM_AGE } from "@/lib/legal";
+import { ADULT_AGE, APPROVAL_DAYS, GUARDIAN_AGE } from "@/lib/legal";
 import { ContactEmail, LegalList, LegalPage, LegalSection } from "./legal/LegalPage";
+
+// Someone under GUARDIAN_AGE cannot enter the contract alone (Código Civil, art. 3º), so the guardian's
+// consent given on approval is the legal basis of their account.
+const guardianBasis = `Para quem tem menos de ${GUARDIAN_AGE} anos, que não pode fazer esse contrato sozinho, a base é o consentimento da mãe, do pai ou responsável legal, dado na aprovação da conta (LGPD, arts. 7º, I, e 14, §1º).`;
 
 const dataUses = [
   {
     title: "Conta",
-    data: "Nome, e-mail, senha, CEP, cidade e estado, além da versão dos termos que você aceitou e da data do aceite. A senha é guardada embaralhada, em um formato que não permite descobri-la.",
-    purpose: "Criar e proteger sua conta, mostrar seu perfil, sugerir iniciativas perto de você, gerar estatísticas por cidade e registrar que você aceitou os termos.",
-    basis: "Cumprir os termos de uso, que são o contrato entre você e o ODS Quiz (LGPD, art. 7º, V).",
-    retention: "Enquanto sua conta existir.",
+    data: `Nome, e-mail, senha, data de nascimento, CEP, cidade e estado, além da versão dos termos que você aceitou e da data do aceite. Nas contas de quem tem menos de ${GUARDIAN_AGE} anos, guardamos também a ligação com a conta da mãe, do pai ou responsável legal e a data em que essa pessoa aprovou a conta. A senha é guardada embaralhada, em um formato que não permite descobri-la.`,
+    purpose: `Criar e proteger sua conta, mostrar seu perfil, sugerir iniciativas perto de você, gerar estatísticas por cidade e registrar que você aceitou os termos. A data de nascimento serve para saber se a conta precisa da aprovação de um responsável e para conferir que quem aprova tem ${ADULT_AGE} anos ou mais.`,
+    basis: `Cumprir os termos de uso, que são o contrato entre você e o ODS Quiz (LGPD, art. 7º, V). ${guardianBasis}`,
+    retention: `Enquanto sua conta existir. A conta de quem tem menos de ${GUARDIAN_AGE} anos que ninguém aprovar em até ${APPROVAL_DAYS} dias depois do cadastro é apagada. A ligação com a conta do responsável e a data da aprovação são apagadas se ele desfizer o vínculo ou, depois que você fizer ${GUARDIAN_AGE} anos, no seu próximo acesso.`,
   },
   {
     title: "Respostas do quiz",
-    data: "As opções que você escolhe e a pontuação calculada, sem ligação com sua conta: só com o mês do envio e o lugar onde você mora. A cidade só é guardada quando pelo menos 5 pessoas com conta moram nela; senão, fica só o estado, e só quando pelo menos 5 pessoas com conta moram nele. Sua conta não guarda seu resultado nem quando você respondeu. Algumas perguntas tratam de temas delicados, como renda, violência e discriminação; todas têm uma opção que não soma pontos, como “Não sei responder”.",
-    purpose: "Mostrar seu resultado no fim do quiz, com sugestões de iniciativas do seu estado nos objetivos com a menor média de pontos, e gerar estatísticas gerais sobre as comunidades, que não mostram grupos com menos de 5 respostas. As sugestões são escolhidas no seu navegador, com a mesma lista de iniciativas do mapa: esses objetivos não são enviados nem guardados.",
-    basis: "Seu consentimento, dado quando você envia o quiz (LGPD, art. 7º, I). Se não quiser enviar suas respostas, basta não enviar o quiz: o resto do site continua disponível. Como não ficam ligadas à sua conta, as respostas guardadas são dados anonimizados, que a LGPD não considera dados pessoais (art. 12).",
+    data: "As opções que você escolhe e a pontuação calculada, sem ligação com sua conta: só com o mês do envio e a cidade e o estado da sua conta. Junto com elas ficam as respostas que você quiser dar sobre o seu perfil: município, bairro ou localidade, área urbana ou rural, faixa de idade, escolaridade, pessoas na casa, gênero e cor ou raça. Cor ou raça é um dado pessoal sensível (LGPD, art. 5º, II), respondido só por quem quiser. Sua conta não guarda seu resultado nem quando você respondeu. Algumas perguntas tratam de temas delicados, como renda, violência e discriminação; todas têm uma opção que não soma pontos, como “Não sei responder”.",
+    purpose: "Mostrar seu resultado no fim do quiz, com sugestões de iniciativas do seu estado nos objetivos com a menor média de pontos, e gerar estatísticas gerais sobre as comunidades. No painel administrativo, os administradores veem essas estatísticas também separadas pelas respostas sobre o perfil. As sugestões são escolhidas no seu navegador, com a mesma lista de iniciativas do mapa: esses objetivos não são enviados nem guardados.",
+    basis: "Seu consentimento, dado quando você envia o quiz (LGPD, art. 7º, I). Para cor ou raça, o consentimento é específico e dado quando você escolhe uma resposta para essa pergunta (LGPD, art. 11, I). Se não quiser enviar suas respostas, basta não enviar o quiz: o resto do site continua disponível. Como não ficam ligadas à sua conta, as respostas guardadas são dados anonimizados, que a LGPD não considera dados pessoais (art. 12).",
     retention: "Sem prazo, já anonimizadas desde o envio.",
   },
   {
     title: "Iniciativas",
     data: "Nome, tipo, área de atuação, número de pessoas atendidas, ODS principal, descrição, CEP, endereço, localização no mapa, e-mail, WhatsApp, Instagram, site, logomarca e fotos, além de quem criou a iniciativa e de quem faz parte dela.",
-    purpose: "Divulgar a iniciativa no mapa e na página dela, para qualquer pessoa com conta no ODS Quiz. O e-mail dos membros só aparece para quem criou a iniciativa.",
-    basis: "Cumprir os termos de uso (LGPD, art. 7º, V).",
+    purpose: "Divulgar a iniciativa no mapa e na página dela, para qualquer pessoa com conta no ODS Quiz. Quem criou a iniciativa e os membros aparecem só com o primeiro nome e o último sobrenome. O e-mail dos membros só aparece para quem criou a iniciativa.",
+    basis: `Cumprir os termos de uso (LGPD, art. 7º, V). ${guardianBasis}`,
     retention: "Enquanto a iniciativa estiver cadastrada.",
   },
   {
@@ -51,7 +55,7 @@ const dataUses = [
     title: "No seu navegador",
     data: "A sessão de login e a escolha de tema claro ou escuro, guardadas no armazenamento local do navegador. O ODS Quiz não usa cookies de publicidade nem ferramentas que acompanham o que você faz no site.",
     purpose: "Manter você conectado e lembrar o tema escolhido.",
-    basis: "Cumprir os termos de uso (LGPD, art. 7º, V).",
+    basis: `Cumprir os termos de uso (LGPD, art. 7º, V). ${guardianBasis}`,
     retention: "A sessão vale por 24 horas e é apagada quando você sai da conta. O tema fica guardado até você limpar os dados do navegador.",
   },
 ];
@@ -64,7 +68,8 @@ export default function Privacy() {
       summary={[
         "Usamos seus dados só para fazer a conta, o quiz e o mapa de iniciativas funcionarem.",
         "Não vendemos seus dados, não mostramos anúncios e não usamos seus dados para publicidade.",
-        "Suas respostas do quiz não ficam ligadas à sua conta e entram só em estatísticas gerais, que não mostram grupos com menos de 5 respostas.",
+        "Suas respostas do quiz não ficam ligadas à sua conta e entram só em estatísticas gerais.",
+        `Quem tem menos de ${GUARDIAN_AGE} anos só usa a conta depois da aprovação da mãe, do pai ou responsável legal.`,
         "O que você cadastra em uma iniciativa, como endereço e contatos, fica visível para quem tem conta no ODS Quiz.",
         <>
           Para pedir uma cópia, a correção ou a exclusão dos seus dados, escreva
@@ -87,14 +92,30 @@ export default function Privacy() {
 
       <LegalSection id="age" title="Quem pode usar">
         <p>
-          O ODS Quiz é para pessoas com {MINIMUM_AGE} anos ou mais, idade que
-          você declara ao criar a conta. Se você tem menos de 18 anos, converse
-          com seus pais ou responsáveis sobre o uso do site.
+          Qualquer pessoa pode usar o ODS Quiz. Quem tem menos de{" "}
+          {GUARDIAN_AGE} anos também pode criar uma conta, mas ela só funciona
+          depois que a mãe, o pai ou responsável legal a aprova. Essa pessoa
+          precisa ter {ADULT_AGE} anos ou mais e uma conta no ODS Quiz. Se
+          ninguém aprovar a conta em até {APPROVAL_DAYS} dias depois do
+          cadastro, ela é apagada, porque a lei não permite guardar os dados de
+          uma criança sem o consentimento do responsável (LGPD, art. 14, §3º).
         </p>
         <p>
-          O site não tem anúncios nem bate-papo, e os dados de adolescentes são
-          sempre tratados no melhor interesse deles. Se soubermos que uma conta é
-          de alguém com menos de {MINIMUM_AGE} anos, ela será excluída.
+          A aprovação é o consentimento do responsável. A LGPD o exige para
+          tratar dados de crianças com menos de 12 anos (art. 14, §1º), e, como
+          quem tem menos de {GUARDIAN_AGE} anos não pode aceitar os termos de
+          uso sozinho (Código Civil, art. 3º), ele é a base legal de todas as
+          contas abaixo dessa idade. No
+          perfil, o responsável vê as contas ligadas a ele, acompanha as
+          iniciativas delas e pode desfazer o vínculo a qualquer momento, o que
+          revoga o consentimento (LGPD, art. 8º, §5º): a conta deixa de
+          funcionar até receber uma nova aprovação.
+        </p>
+        <p>
+          O site não tem anúncios nem bate-papo, e os dados de crianças e
+          adolescentes são sempre tratados no melhor interesse deles (LGPD, art.
+          14). O responsável pode exercer os direitos de quem está sob sua
+          responsabilidade, descritos abaixo, escrevendo para <ContactEmail />.
         </p>
         <p>
           As regras para usar o site estão nos{" "}
@@ -166,9 +187,17 @@ export default function Privacy() {
         </LegalList>
         <p>
           Dentro do ODS Quiz, as iniciativas aparecem para todas as pessoas com
-          conta, e seu nome aparece nas iniciativas que você criou ou de que faz
-          parte. Os administradores veem o nome, o e-mail, a cidade e o estado
+          conta, e seu primeiro nome e seu último sobrenome aparecem nas
+          iniciativas que você criou ou de que faz parte e nos convites que
+          você envia. Os administradores veem o nome, o e-mail, a cidade e o estado
           das contas, para moderar o site.
+        </p>
+        <p>
+          O responsável vê, no perfil, o nome e o e-mail das contas ligadas a
+          ele. Das contas que aprovou, vê também as iniciativas que criaram, as
+          de que participam e os convites que esperam resposta, sem poder agir
+          por elas. Quem tem menos de {GUARDIAN_AGE} anos vê, no perfil, o nome
+          e o e-mail do responsável que aprovou a conta.
         </p>
         <p>
           Só entregamos dados a autoridades quando a lei ou uma ordem judicial

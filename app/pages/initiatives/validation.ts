@@ -1,3 +1,4 @@
+import { odsGoals } from "@/lib/ods";
 import { isEmail } from "@/lib/validation";
 import type {
   InitiativeFieldErrors,
@@ -72,7 +73,7 @@ export function validateInitiativeForm(form: InitiativeFormState) {
 
   if (!form.mainODS.trim()) {
     errors.mainODS = "Informe o ODS principal.";
-  } else if (!Number.isInteger(mainODS) || mainODS < 1 || mainODS > 17) {
+  } else if (!Number.isInteger(mainODS) || mainODS < 1 || mainODS > odsGoals.length) {
     errors.mainODS = initiativeMessages.invalid_main_ods;
   }
 
@@ -89,7 +90,7 @@ export const initiativeMessages = {
   invalid_type: "Escolha um tipo da lista.",
   invalid_acting_area: "Descreva a área com palavras, como Centro, Nova Friburgo - RJ.",
   invalid_impact: "Use um número inteiro de 0 a 10.000.000.",
-  invalid_main_ods: "Use um número entre 1 e 17.",
+  invalid_main_ods: "Use um número entre 1 e 18.",
   invalid_address: "Informe o endereço com o nome da rua.",
   invalid_email: "Informe um e-mail válido.",
   invalid_cep: "Informe um CEP válido, com 8 números.",

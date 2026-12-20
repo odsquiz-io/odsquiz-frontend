@@ -267,11 +267,14 @@ export function Memberships({
   );
 }
 
-function InitiativeHeading({
+export function InitiativeHeading({
+  as: Name = "h3",
   children,
   initiative,
   linked = false,
 }: {
+  // "p" inside a section whose heading level is already taken, as in the guardian's panel.
+  as?: "h3" | "p";
   children?: ReactNode;
   initiative: InitiativeSummary;
   linked?: boolean;
@@ -285,7 +288,7 @@ function InitiativeHeading({
     <div className="flex min-w-0 items-start gap-4">
       <InitiativeAvatar initiative={initiative} size="md" />
       <div className="min-w-0">
-        <h3 className="wrap-break-word text-xl font-extrabold leading-tight [font-stretch:85%]">
+        <Name className="wrap-break-word text-xl font-extrabold leading-tight [font-stretch:85%]">
           {linked ? (
             <Link
               href={`/initiatives/${initiative.id}`}
@@ -296,7 +299,7 @@ function InitiativeHeading({
           ) : (
             name
           )}
-        </h3>
+        </Name>
         {goal || place ? (
           <p className="mt-1 text-sm text-[var(--color-muted)]">
             {[goal ? `ODS ${goal.number} · ${goal.name}` : "", place]

@@ -1,18 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LoginRequired } from "@/components/LoginRequired";
-import { NewTabLink } from "@/components/NewTabLink";
 import { OdsBand } from "@/components/OdsBand";
 import { PageHeader } from "@/components/PageHeader";
 import { AccountSuspendedError, useSession } from "@/components/SessionProvider";
+import { eyebrow, primaryButton, secondaryButton } from "@/components/styles";
 import { useAuthToken } from "@/lib/auth";
 import { odsGoals } from "@/lib/ods";
-import { fetchQuizQuestions, submitQuiz } from "./quiz/api";
+import { fetchQuizForm, QuizSubmitError, submitQuiz } from "./quiz/api";
+import { clearDraft, loadDraft, saveDraft } from "./quiz/draft";
+import { PrivacyNotice } from "./quiz/PrivacyNotice";
+import { suggestedMunicipality, withSuggestion } from "./quiz/profile";
+import { ProfileStep } from "./quiz/ProfileStep";
 import { QuestionCard } from "./quiz/QuestionCard";
 import { ResultPanel } from "./quiz/ResultPanel";
-import { SubmitBar } from "./quiz/SubmitBar";
-import type { QuizQuestion, QuizResult, QuizStatus } from "./quiz/types";
+import { ReviewPanel, type QuizNotice } from "./quiz/ReviewPanel";
+import { answeredQuestions, formQuestions, quizSteps, type QuizStep } from "./quiz/steps";
+import { STEPPER_ID, Stepper } from "./quiz/Stepper";
+import { SupportLine } from "./quiz/SupportLine";
+import type {
+  ProfileAnswers,
+  QuizForm,
+  QuizQuestion,
+  QuizResult,
+  QuizStatus,
+  Selections,
+} from "./quiz/types";
+
+const MUNICIPALITY = "municipality";
+const STEP_TITLE_ID = "quiz-step-title";
 
 function errorMessage(error: unknown, fallback: string) {
   if (error instanceof TypeError) {
@@ -24,60 +41,109 @@ function errorMessage(error: unknown, fallback: string) {
 
 export default function Quiz() {
   const token = useAuthToken();
-  const { signOutSuspended } = useSession();
-  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
-  const [selections, setSelections] = useState<Record<string, string>>({});
+  const { signOutSuspended, user } = useSession();
+  const [form, setForm] = useState<QuizForm | null>(null);
+  const [selections, setSelections] = useState<Selections>({});
+  const [profile, setProfile] = useState<ProfileAnswers>({});
+  const [step, setStep] = useState(0);
   const [result, setResult] = useState<QuizResult | null>(null);
   const [status, setStatus] = useState<QuizStatus>("loading");
-  const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [notice, setNotice] = useState<QuizNotice | null>(null);
+  // A new object on every move, so the effect below runs even when the step stays the same.
+  const [navigation, setNavigation] = useState<{ target: string } | null>(null);
 
   useEffect(() => {
     let isCurrent = true;
 
-    async function loadQuestions() {
-      setStatus("loading");
-      setMessage("");
-
-      try {
-        const nextQuestions = await fetchQuizQuestions();
-        if (isCurrent) {
-          setQuestions(nextQuestions);
-          setStatus("idle");
+    fetchQuizForm().then(
+      (nextForm) => {
+        if (!isCurrent) {
+          return;
         }
-      } catch (error) {
+
+        const draft = loadDraft(nextForm, quizSteps(nextForm).length);
+        setForm(nextForm);
+        setSelections(draft.selections);
+        setProfile(draft.profile);
+        setStep(draft.step);
+        setStatus("idle");
+      },
+      (error: unknown) => {
         if (isCurrent) {
           setStatus("error");
-          setMessage(errorMessage(error, "Algo deu errado ao carregar o quiz."));
+          setLoadError(errorMessage(error, "Algo deu errado ao carregar o quiz."));
         }
-      }
-    }
-
-    loadQuestions();
+      },
+    );
 
     return () => {
       isCurrent = false;
     };
   }, []);
 
-  const answeredCount = Object.keys(selections).length;
-  const canSubmit = Boolean(token) && answeredCount === questions.length && questions.length > 0;
+  const steps = useMemo(() => (form ? quizSteps(form) : []), [form]);
+  const questions = useMemo(() => (form ? formQuestions(form) : []), [form]);
+  const suggestion = suggestedMunicipality(
+    form?.profile.find((field) => field.code === MUNICIPALITY),
+    user,
+  );
+  const answers = useMemo(
+    () => withSuggestion(profile, MUNICIPALITY, suggestion),
+    [profile, suggestion],
+  );
 
-  async function handleSubmit() {
-    if (!token) {
-      setMessage("Entre na sua conta para enviar suas respostas.");
+  useEffect(() => {
+    if (form && status !== "success") {
+      saveDraft(form.edition, { selections, profile, step });
+    }
+  }, [form, profile, selections, status, step]);
+
+  useEffect(() => {
+    const target = navigation ? document.getElementById(navigation.target) : null;
+    if (!target) {
       return;
     }
 
-    if (!canSubmit) {
-      setMessage("Responda todas as perguntas antes de enviar.");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const anchor =
+      target.id === STEP_TITLE_ID ? (document.getElementById(STEPPER_ID) ?? target) : target;
+    anchor.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    const focusable =
+      target.id === STEP_TITLE_ID
+        ? target
+        : (target.querySelector<HTMLElement>("input, select") ?? target);
+    focusable.focus({ preventScroll: true });
+  }, [navigation]);
+
+  function goTo(index: number, target = STEP_TITLE_ID) {
+    setStep(index);
+    setNotice(null);
+    setNavigation({ target });
+  }
+
+  async function handleSubmit() {
+    if (!form) {
+      return;
+    }
+
+    if (!token) {
+      setNotice({ text: "Entre na sua conta para enviar suas respostas." });
+      return;
+    }
+
+    const firstBlock = steps.findIndex((item) => item.kind === "block");
+    if (answeredQuestions(questions, selections) === 0) {
+      setNotice({ text: "Responda pelo menos uma pergunta da Parte 2 para enviar.", step: firstBlock });
       return;
     }
 
     setStatus("submitting");
-    setMessage("");
+    setNotice(null);
 
     try {
-      const submission = await submitQuiz(selections, token);
+      const submission = await submitQuiz(selections, answers, token);
+      clearDraft(form.edition);
       setResult(submission);
       setStatus("success");
     } catch (error) {
@@ -85,10 +151,21 @@ export default function Quiz() {
         signOutSuspended();
       }
 
-      setStatus("error");
-      setMessage(errorMessage(error, "Algo deu errado ao enviar o quiz."));
+      const code = error instanceof QuizSubmitError ? error.code : "";
+      setStatus("idle");
+      setNotice({
+        text: errorMessage(error, "Algo deu errado ao enviar o quiz."),
+        step:
+          code === "invalid_profile"
+            ? steps.findIndex((item) => item.kind === "profile")
+            : code === "incomplete_quiz"
+              ? firstBlock
+              : undefined,
+      });
     }
   }
+
+  const current = steps[step];
 
   return (
     <main className="min-h-svh flex-1 bg-[var(--color-app-background)] pb-24 text-[var(--color-app-foreground)] transition-colors">
@@ -98,11 +175,15 @@ export default function Quiz() {
           title="Qual ODS tem mais a ver com a sua realidade?"
           actions={questions.length > 0 ? <QuizFacts questions={questions} /> : undefined}
         >
-          Perguntas sobre o dia a dia da sua casa e da sua comunidade, cada uma
-          ligada a um dos Objetivos de Desenvolvimento Sustentável. Não há
-          resposta certa ou errada: no fim, você vê como a sua realidade se
-          relaciona com cada ODS.
+          Este questionário ajuda você a perceber como os 18 Objetivos de
+          Desenvolvimento Sustentável (ODS) aparecem no lugar onde você vive.
+          Não existe resposta certa ou errada: responda pelo que você vive e
+          observa.
         </PageHeader>
+        <p className="mt-4 max-w-3xl text-lg font-bold leading-relaxed">
+          As respostas são anônimas e analisadas apenas em conjunto. Todas as
+          perguntas são opcionais. Leva cerca de 10 minutos.
+        </p>
 
         {status === "loading" ? (
           <div role="status" className="mt-12 flex items-center gap-4 text-[var(--color-muted)]">
@@ -111,101 +192,180 @@ export default function Quiz() {
           </div>
         ) : null}
 
-        {status === "idle" && questions.length === 0 ? (
+        {form && steps.length === 0 ? (
           <p className="mt-12 text-[var(--color-muted)]">
             Nenhuma pergunta disponível no momento. Volte mais tarde.
           </p>
         ) : null}
 
-        {questions.length === 0 && message ? (
+        {loadError ? (
           <div role="alert" className="mt-12 max-w-3xl rounded-lg border-2 border-[var(--color-error)] p-6">
-            <p className="font-bold text-[var(--color-error)]">{message}</p>
-            <p className="mt-2 text-[var(--color-muted)]">
-              Atualize a página para tentar de novo.
-            </p>
+            <p className="font-bold text-[var(--color-error)]">{loadError}</p>
+            <p className="mt-2 text-[var(--color-muted)]">Atualize a página para tentar de novo.</p>
           </div>
         ) : null}
 
-        {token === null ? (
+        {token === null && !result ? (
           <LoginRequired
             className="mt-12 max-w-4xl"
-            message="Você pode marcar as respostas sem conta, mas só consegue enviá-las e ver o resultado depois de entrar. Faça login antes de começar para não perder o que marcou."
+            message="Você pode responder sem conta, mas só consegue enviar e ver o resultado depois de entrar. O que você marcar fica guardado nesta aba enquanto você faz login."
           />
         ) : null}
       </div>
 
       {result ? (
         <ResultPanel questions={questions} result={result} selections={selections} />
-      ) : questions.length > 0 ? (
-        <div className="mt-12">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <section
-              aria-labelledby="quiz-privacy-title"
-              className="max-w-4xl text-sm text-[var(--color-muted)]"
-            >
-              <h2
-                id="quiz-privacy-title"
-                className="font-bold text-[var(--color-app-foreground)]"
-              >
-                Como usamos suas respostas
-              </h2>
-              <ul className="mt-2 grid list-disc gap-1 pl-5">
-                <li>
-                  Elas não ficam ligadas à sua conta. Guardamos só o mês do
-                  envio e a sua cidade, ou só o estado quando menos de 5 pessoas
-                  com conta moram na mesma cidade.
-                </li>
-                <li>
-                  Servem para estatísticas gerais sobre as comunidades, que
-                  nunca mostram grupos com menos de 5 respostas.
-                </li>
-                <li>Seu resultado aparece no fim e não fica salvo no seu perfil.</li>
-                <li>
-                  No fim, sugerimos iniciativas do seu estado nos objetivos com
-                  a menor média de pontos. A escolha é feita no seu navegador,
-                  e esses objetivos não são enviados nem guardados.
-                </li>
-                <li>
-                  Toda pergunta tem uma opção que não soma pontos, como “Não sei
-                  responder”.
-                </li>
-              </ul>
-              <p className="mt-2">
-                Veja os detalhes na{" "}
-                <NewTabLink href="/privacy">política de privacidade</NewTabLink>.
-              </p>
-            </section>
-            <ol aria-label="Perguntas do quiz" className="mt-6 grid max-w-4xl gap-4">
-              {questions.map((question) => (
-                <QuestionCard
-                  key={question.id}
-                  question={question}
-                  selectedOptionID={selections[question.id]}
-                  total={questions.length}
-                  onSelect={(answerOptionId) =>
-                    setSelections((currentSelections) => ({
-                      ...currentSelections,
-                      [question.id]: answerOptionId,
-                    }))
-                  }
-                />
-              ))}
-            </ol>
-          </div>
+      ) : current ? (
+        <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6">
+          <PrivacyNotice />
 
-          <SubmitBar
-            answeredCount={answeredCount}
-            canSubmit={canSubmit}
-            hasToken={Boolean(token)}
-            message={message}
-            questions={questions}
-            selections={selections}
-            submitting={status === "submitting"}
-            onSubmit={handleSubmit}
-          />
+          <div className="mt-12 max-w-4xl">
+            <Stepper
+              current={step}
+              steps={steps}
+              selections={selections}
+              profile={answers}
+              onSelect={(index) => goTo(index)}
+            />
+
+            <section aria-labelledby={STEP_TITLE_ID} className="mt-10">
+              <StepHeader step={current} index={step} count={steps.length} />
+
+              <div className="mt-8">
+                {current.kind === "profile" ? (
+                  <ProfileStep
+                    fields={current.fields}
+                    profile={answers}
+                    suggestedCode={profile[MUNICIPALITY] === undefined && suggestion ? MUNICIPALITY : ""}
+                    onChange={(code, value) =>
+                      setProfile((currentProfile) => ({ ...currentProfile, [code]: value }))
+                    }
+                  />
+                ) : (
+                  <ol aria-label={`Perguntas do ${current.short}`} className="grid gap-4">
+                    {current.block.questions.map((question) => (
+                      <QuestionCard
+                        key={question.id}
+                        question={question}
+                        selectedOptionID={selections[question.id]}
+                        total={questions.length}
+                        onChange={(answerOptionId) =>
+                          setSelections((currentSelections) => {
+                            const next = { ...currentSelections };
+                            if (answerOptionId) {
+                              next[question.id] = answerOptionId;
+                            } else {
+                              delete next[question.id];
+                            }
+                            return next;
+                          })
+                        }
+                      />
+                    ))}
+                  </ol>
+                )}
+              </div>
+
+              {step === steps.length - 1 ? (
+                <>
+                  <SupportLine className="mt-8" />
+                  <ReviewPanel
+                    notice={notice}
+                    steps={steps}
+                    selections={selections}
+                    profile={answers}
+                    submitting={status === "submitting"}
+                    token={token}
+                    onGoTo={goTo}
+                    onSubmit={handleSubmit}
+                  />
+                </>
+              ) : null}
+
+              <StepNavigation steps={steps} index={step} onGoTo={goTo} />
+            </section>
+          </div>
         </div>
       ) : null}
     </main>
+  );
+}
+
+const instruction = "Marque a opção que mais se aproxima da sua realidade.";
+
+function StepHeader({ count, index, step }: { count: number; index: number; step: QuizStep }) {
+  const position = `Etapa ${index + 1} de ${count}`;
+
+  return (
+    <header>
+      <p className={eyebrow}>
+        {step.kind === "profile" ? (
+          position
+        ) : (
+          <>
+            <span aria-hidden="true">{position} · </span>
+            {step.part}
+          </>
+        )}
+      </p>
+      <h2
+        id={STEP_TITLE_ID}
+        tabIndex={-1}
+        className="mt-3 scroll-mt-32 text-3xl font-extrabold leading-tight tracking-[-0.01em] [font-stretch:82%] focus:outline-none sm:text-5xl"
+      >
+        {step.kind === "profile" ? null : <span className="sr-only">{position}: </span>}
+        {step.title}
+      </h2>
+      {step.kind === "block" ? (
+        <>
+          <p className="mt-4 text-lg text-[var(--color-muted)]">{instruction}</p>
+          {step.block.note ? (
+            <p className="mt-6 rounded-md border-l-4 border-[var(--color-app-foreground)] bg-[var(--color-header-background)] px-5 py-4 font-semibold leading-relaxed">
+              {step.block.note}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+    </header>
+  );
+}
+
+function StepNavigation({
+  index,
+  onGoTo,
+  steps,
+}: {
+  index: number;
+  onGoTo: (index: number) => void;
+  steps: QuizStep[];
+}) {
+  const previous = steps[index - 1];
+  const next = steps[index + 1];
+
+  return (
+    <nav
+      aria-label="Navegação entre etapas"
+      className="mt-10 flex flex-col-reverse gap-3 border-t border-[var(--color-header-border)] pt-6 sm:flex-row sm:items-center sm:justify-between"
+    >
+      {previous ? (
+        <button type="button" onClick={() => onGoTo(index - 1)} className={secondaryButton}>
+          <span aria-hidden="true">←&nbsp;</span>Voltar
+          <span className="sr-only">: {previous.title}</span>
+        </button>
+      ) : (
+        <span />
+      )}
+      {next ? (
+        <button
+          type="button"
+          onClick={() => onGoTo(index + 1)}
+          className={primaryButton}
+        >
+          Continuar<span className="sr-only sm:not-sr-only">: {next.short}</span>
+          <span aria-hidden="true">&nbsp;→</span>
+        </button>
+      ) : null}
+    </nav>
   );
 }
 

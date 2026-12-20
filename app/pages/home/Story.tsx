@@ -24,7 +24,7 @@ const milestones = [
   },
   {
     date: "2030",
-    title: "O prazo dos 17 objetivos",
+    title: "O prazo da Agenda 2030",
     text: "Até lá, cada resposta e cada iniciativa cadastrada ajudam a mostrar onde cada território está.",
   },
 ];

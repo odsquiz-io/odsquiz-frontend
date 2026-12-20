@@ -51,6 +51,16 @@ export function Footer() {
               ONU Brasil
               <span className="sr-only"> (abre em nova guia)</span>
             </a>
+            ; do ODS 18:{" "}
+            <a
+              href="https://www.gov.br/secretariageral/pt-br/cnods/camara-tematica/ods-18-igualdade-etnico-racial"
+              target="_blank"
+              rel="noreferrer"
+              className={`underline ${linkClassName}`}
+            >
+              Secretaria-Geral da Presidência
+              <span className="sr-only"> (abre em nova guia)</span>
+            </a>
             .
           </p>
         </div>

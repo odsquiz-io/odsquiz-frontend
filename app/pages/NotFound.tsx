@@ -4,7 +4,7 @@ import { primaryButton, secondaryButton } from "@/components/styles";
 import { odsGoals } from "@/lib/ods";
 
 const street = [...odsGoals.slice(0, 9), null, ...odsGoals.slice(9)];
-const heights = [58, 76, 50, 88, 66, 54, 94, 72, 84, 40, 62, 90, 52, 80, 60, 96, 70, 86];
+const heights = [58, 76, 50, 88, 66, 54, 94, 72, 84, 40, 62, 90, 52, 80, 60, 96, 70, 86, 64];
 
 export default function NotFound() {
   return (

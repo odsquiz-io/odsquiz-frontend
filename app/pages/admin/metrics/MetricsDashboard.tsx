@@ -10,6 +10,7 @@ import { KpiRow } from "./KpiRow";
 import { MetricsFilters } from "./MetricsFilters";
 import { OdsPanel } from "./OdsPanel";
 import { PlacesPanel } from "./PlacesPanel";
+import { ProfilePanel } from "./ProfilePanel";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { TimeSeriesPanel } from "./TimeSeriesPanel";
 
@@ -42,6 +43,7 @@ export function MetricsDashboard() {
           onFilter={({ state, city }) => setParams({ state, city })}
           className="xl:col-span-6"
         />
+        <ProfilePanel query={query} className="xl:col-span-12" />
         <QuestionsPanel
           query={query}
           filteredByOds={Boolean(filters.ods)}

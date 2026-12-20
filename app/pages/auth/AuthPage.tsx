@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { odsGoals } from "@/lib/ods";
 
 const tileClassName =
-  "aspect-square rounded-[3px] motion-safe:animate-[build_700ms_cubic-bezier(0.2,0.8,0.2,1)_both]";
+  "rounded-[3px] motion-safe:animate-[build_700ms_cubic-bezier(0.2,0.8,0.2,1)_both]";
 
 export function AuthPage({
   children,
@@ -40,7 +40,7 @@ function GoalMosaic() {
       {odsGoals.map((goal, index) => (
         <span
           key={goal.number}
-          className={`${tileClassName} p-1.5 text-lg [font-stretch:75%] sm:p-2 sm:text-2xl`}
+          className={`${tileClassName} aspect-square p-1.5 text-lg [font-stretch:75%] sm:p-2 sm:text-2xl`}
           style={{
             backgroundColor: goal.color,
             color: goal.textColor,
@@ -51,7 +51,7 @@ function GoalMosaic() {
         </span>
       ))}
       <span
-        className={`${tileClassName} grid place-items-center border-2 border-dashed border-[var(--color-app-foreground)] text-sm [font-stretch:85%] sm:text-base`}
+        className={`${tileClassName} col-span-full grid h-10 place-items-center border-2 border-dashed border-[var(--color-app-foreground)] text-sm [font-stretch:85%] sm:h-12 sm:text-base`}
         style={{ animationDelay: `${odsGoals.length * 40}ms` }}
       >
         Você

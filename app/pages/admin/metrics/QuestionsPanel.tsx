@@ -1,14 +1,77 @@
 "use client";
 
-import { useState } from "react";
-import { findGoal } from "@/lib/ods";
+import { type ReactNode, useState } from "react";
+import { findGoal, goalAccent } from "@/lib/ods";
+import type { QuizForm } from "../../quiz/types";
 import { focusRing } from "../ui/styles";
 import { questionsFrom } from "./api";
-import { Swatch, TableToggle } from "./controls";
+import { Segmented, Swatch, TableToggle } from "./controls";
 import { formatInteger, formatShare, plural, share } from "./format";
 import { useMetrics } from "./hooks";
-import { Panel, SmallGroupNotice } from "./Panel";
+import { Panel } from "./Panel";
+import { useQuizForm } from "./quizForm";
 import type { QuestionMetrics, QuestionOption } from "./types";
+
+type Grouping = "ods" | "block";
+
+const groupings: { value: Grouping; label: string }[] = [
+  { value: "ods", label: "Por ODS" },
+  { value: "block", label: "Por bloco" },
+];
+
+type QuestionGroup = { key: string; title: ReactNode; questions: QuestionMetrics[] };
+
+function groupQuestions(
+  questions: QuestionMetrics[],
+  grouping: Grouping,
+  form?: QuizForm,
+): QuestionGroup[] {
+  const groups = new Map<string, QuestionGroup>();
+  const blockOf = new Map(
+    (form?.blocks ?? []).flatMap((block) =>
+      block.questions.map((question) => [question.number, block] as const),
+    ),
+  );
+
+  const ordered = [...questions].sort((a, b) =>
+    grouping === "ods" ? a.ods_number - b.ods_number || a.number - b.number : a.number - b.number,
+  );
+
+  for (const question of ordered) {
+    const block = blockOf.get(question.number);
+    const key =
+      grouping === "ods" ? `ods-${question.ods_number}` : `block-${block?.code ?? ""}`;
+
+    if (!groups.has(key)) {
+      groups.set(key, { key, title: groupTitle(question, grouping, block), questions: [] });
+    }
+
+    groups.get(key)?.questions.push(question);
+  }
+
+  return [...groups.values()];
+}
+
+function groupTitle(
+  question: QuestionMetrics,
+  grouping: Grouping,
+  block?: QuizForm["blocks"][number],
+): ReactNode {
+  if (grouping === "block") {
+    return block ? `Bloco ${block.code} — ${block.title}` : "Outras perguntas";
+  }
+
+  const goal = findGoal(question.ods_number);
+
+  return goal ? (
+    <>
+      <Swatch color={goalAccent(goal, "var(--admin-text)")} />
+      ODS {goal.number} · {goal.name}
+    </>
+  ) : (
+    `ODS ${question.ods_number}`
+  );
+}
 
 // Options 1-4 run from the lowest to the highest score; any other value means "não sei".
 function tone(value: number) {
@@ -22,7 +85,7 @@ const legend = [
   { value: 2, label: "Opção 2" },
   { value: 3, label: "Opção 3" },
   { value: 4, label: "Opção 4 (maior pontuação)" },
-  { value: 5, label: "Opção 5 (não sabe ou não se aplica)" },
+  { value: 5, label: "Opção 5 (não sabe ou prefere não responder)" },
 ];
 
 export function QuestionsPanel({
@@ -39,48 +102,61 @@ export function QuestionsPanel({
   onSelect: (question: number) => void;
 }) {
   const [showTable, setShowTable] = useState(false);
+  const [grouping, setGrouping] = useState<Grouping>("ods");
   const state = useMetrics("questions", query, questionsFrom);
+  const quizForm = useQuizForm();
+  const form = quizForm.status === "ready" ? quizForm.form : undefined;
 
   return (
     <Panel
       id="metrics-questions"
       className={className}
       title="Respostas por pergunta"
-      description="Distribuição das respostas dos quizzes dos meses do período. Escolha uma pergunta para ver as opções."
-      actions={<TableToggle showTable={showTable} onToggle={() => setShowTable(!showTable)} />}
+      description="Distribuição das respostas do questionário atual nos quizzes dos meses do período. Escolha uma pergunta para ver as opções."
+      actions={
+        <>
+          <Segmented label="Agrupar" value={grouping} options={groupings} onChange={setGrouping} />
+          <TableToggle showTable={showTable} onToggle={() => setShowTable(!showTable)} />
+        </>
+      }
       state={state}
-      height={filteredByOds ? 320 : 800}
+      height={filteredByOds ? 320 : 1100}
       isEmpty={(result) => result.responses === 0}
       emptyMessage="Sem respostas no período."
     >
-      {({ hidden, questions }) =>
-        hidden ? (
-          <SmallGroupNotice />
-        ) : showTable ? (
-          <QuestionTable questions={questions} />
+      {({ questions }) => {
+        const groups = groupQuestions(questions, grouping, form);
+
+        return showTable ? (
+          <QuestionTable questions={groups.flatMap((group) => group.questions)} />
         ) : (
           <QuestionBoard
-            questions={questions}
+            groups={groups}
             selected={
-              questions.find((question) => question.number === selected) ?? questions[0]
+              questions.find((question) => question.number === selected) ??
+              groups[0]?.questions[0]
             }
             onSelect={onSelect}
           />
-        )
-      }
+        );
+      }}
     </Panel>
   );
 }
 
 function QuestionBoard({
-  questions,
+  groups,
   selected,
   onSelect,
 }: {
-  questions: QuestionMetrics[];
-  selected: QuestionMetrics;
+  groups: QuestionGroup[];
+  selected?: QuestionMetrics;
   onSelect: (question: number) => void;
 }) {
+  if (!selected) {
+    return null;
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <ul
@@ -96,26 +172,44 @@ function QuestionBoard({
       </ul>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <ol className="flex flex-col">
-          {questions.map((question) => {
-            const isSelected = question.number === selected.number;
+        <div className="flex min-w-0 flex-col gap-5">
+          {groups.map((group) => (
+            <section key={group.key} aria-labelledby={`metrics-questions-${group.key}`}>
+              <h3
+                id={`metrics-questions-${group.key}`}
+                className="flex items-center gap-1.5 border-b border-[var(--admin-control)] pb-1 font-[inherit] text-[0.6875rem] font-semibold text-[var(--admin-text)]"
+              >
+                {group.title}
+                <span className="font-normal text-[var(--admin-muted)]">
+                  ({plural(group.questions.length, "pergunta", "perguntas")})
+                </span>
+              </h3>
+              <ol className="flex flex-col">
+                {group.questions.map((question) => {
+                  const isSelected = question.number === selected.number;
 
-            return (
-              <li key={question.number} className="border-b border-[var(--admin-border)] last:border-0">
-                <QuestionRow
-                  question={question}
-                  selected={isSelected}
-                  onSelect={() => onSelect(question.number)}
-                />
-                {isSelected ? (
-                  <div className="pb-4 pl-3 lg:hidden">
-                    <QuestionDetail question={question} />
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ol>
+                  return (
+                    <li
+                      key={question.number}
+                      className="border-b border-[var(--admin-border)] last:border-0"
+                    >
+                      <QuestionRow
+                        question={question}
+                        selected={isSelected}
+                        onSelect={() => onSelect(question.number)}
+                      />
+                      {isSelected ? (
+                        <div className="pb-4 pl-3 lg:hidden">
+                          <QuestionDetail question={question} />
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ))}
+        </div>
 
         <aside aria-label="Detalhe da pergunta" className="hidden lg:block">
           <div className="sticky top-4 rounded-md border border-[var(--admin-border)] bg-[var(--admin-raised)] p-4">
@@ -210,7 +304,7 @@ function QuestionDetail({ question }: { question: QuestionMetrics }) {
           <span>Pergunta {question.number}</span>
           {goal ? (
             <span className="flex items-center gap-1.5">
-              <Swatch color={goal.color} />
+              <Swatch color={goalAccent(goal, "var(--admin-text)")} />
               ODS {goal.number} · {goal.name}
             </span>
           ) : null}

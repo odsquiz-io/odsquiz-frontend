@@ -4,6 +4,8 @@ import type {
   InitiativeTypeMetrics,
   Overview,
   PlaceMetrics,
+  ProfileFieldMetrics,
+  ProfileResult,
   QuestionMetrics,
   QuestionsResult,
   QuizGroup,
@@ -15,6 +17,7 @@ export type MetricsEndpoint =
   | "timeseries"
   | "ods"
   | "questions"
+  | "profile"
   | "places"
   | "initiative-types";
 
@@ -105,9 +108,7 @@ export function seriesFrom(payload: unknown): TimeSeries {
 }
 
 function quizGroup(payload: unknown): QuizGroup {
-  const responses = isRecord(payload) && typeof payload.responses === "number" ? payload.responses : 0;
-
-  return { responses, hidden: !isRecord(payload) || payload.hidden !== false };
+  return { responses: isRecord(payload) && typeof payload.responses === "number" ? payload.responses : 0 };
 }
 
 export const goalsFrom = (payload: unknown): GoalsResult => ({
@@ -120,6 +121,15 @@ export const questionsFrom = (payload: unknown): QuestionsResult => ({
   questions: list<QuestionMetrics>(payload, "questions").map((question) => ({
     ...question,
     options: Array.isArray(question.options) ? question.options : [],
+  })),
+});
+
+export const profileFrom = (payload: unknown): ProfileResult => ({
+  ...quizGroup(payload),
+  fields: list<ProfileFieldMetrics>(payload, "fields").map((field) => ({
+    ...field,
+    answered: typeof field.answered === "number" ? field.answered : 0,
+    values: Array.isArray(field.values) ? field.values : [],
   })),
 });
 

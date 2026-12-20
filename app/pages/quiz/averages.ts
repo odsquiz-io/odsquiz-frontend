@@ -8,7 +8,7 @@ export type GoalAverage = {
 };
 
 // Goals have different numbers of questions, so they are compared by the average points per answer.
-// Answers that score nothing, such as "Não sei responder", stay out of the average.
+// Unanswered questions and answers that score nothing, such as "Não sei ou prefiro não responder", stay out of the average.
 export function goalAverages(questions: QuizQuestion[], selections: Record<string, string>) {
   const totals = new Map<number, { points: number; answers: number }>();
 

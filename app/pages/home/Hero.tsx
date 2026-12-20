@@ -4,15 +4,15 @@ import { OdsBand } from "@/components/OdsBand";
 import { odsGoals } from "@/lib/ods";
 import { eyebrow, primaryButton, secondaryButton } from "@/components/styles";
 
-const skyline = [62, 80, 52, 92, 70, 58, 100, 74, 86, 48, 95, 66, 82, 56, 90, 68, 97];
-const sink = [62, 30, 74, 44, 82, 38, 22, 66, 48, 86, 34, 58, 18, 76, 52, 90, 40];
+const skyline = [62, 80, 52, 92, 70, 58, 100, 74, 86, 48, 95, 66, 82, 56, 90, 68, 97, 76];
+const sink = [62, 30, 74, 44, 82, 38, 22, 66, 48, 86, 34, 58, 18, 76, 52, 90, 40, 70];
 
 export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="overflow-hidden pt-36 sm:pt-44">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <p className={eyebrow}>
-          Agenda&nbsp;2030 · 17&nbsp;objetivos · 169&nbsp;metas
+          Agenda&nbsp;2030 · 17&nbsp;objetivos da&nbsp;ONU · +1 no&nbsp;Brasil
         </p>
         <h1
           id="hero-title"
@@ -26,7 +26,8 @@ export function Hero() {
         </h1>
         <p className="mt-10 max-w-2xl text-lg leading-relaxed text-[var(--color-muted)] sm:text-xl">
           Os 17 Objetivos de Desenvolvimento Sustentável foram pensados para o
-          mundo inteiro, mas só se cumprem rua a rua. Responda ao quiz, veja
+          mundo inteiro, e o Brasil somou um 18º, pela igualdade étnico-racial.
+          Mas eles só se cumprem rua a rua. Responda ao quiz, veja
           como a sua realidade se relaciona com eles e encontre quem já faz a
           diferença perto de você.
         </p>

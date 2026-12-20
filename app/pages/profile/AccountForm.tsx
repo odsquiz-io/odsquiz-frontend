@@ -3,7 +3,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { OdsBand } from "@/components/OdsBand";
 import {
-  AccountSuspendedError,
+  SessionEndedError,
   type SessionUser,
   useSession,
 } from "@/components/SessionProvider";
@@ -86,7 +86,7 @@ export function AccountForm({
   token: string;
   user: SessionUser;
 }) {
-  const { signOutSuspended } = useSession();
+  const { endSession } = useSession();
   const [form, setForm] = useState<AccountValues>({
     name: user.name,
     cep: formatCep(user.cep) ?? "",
@@ -169,8 +169,8 @@ export function AccountForm({
 
       onSaved(updatedUser);
     } catch (error) {
-      if (error instanceof AccountSuspendedError) {
-        signOutSuspended();
+      if (error instanceof SessionEndedError) {
+        endSession(error.reason);
       }
 
       setSaving(false);

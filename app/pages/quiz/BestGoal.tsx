@@ -1,3 +1,4 @@
+import { goalTargets } from "@/lib/ods";
 import { MAX_POINTS, type GoalAverage } from "./averages";
 import { formatPoints, goalFor } from "./goals";
 
@@ -34,12 +35,12 @@ export function BestGoal({ score }: { score?: GoalAverage }) {
           {formatPoints(score.average)} de {MAX_POINTS} pontos em média
         </p>
         <a
-          href={`https://brasil.un.org/pt-br/sdgs/${goal.number}`}
+          href={goalTargets(goal).href}
           target="_blank"
           rel="noreferrer"
           className="font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
         >
-          Metas na ONU Brasil
+          {goalTargets(goal).label}
           <span className="sr-only"> (abre em nova guia)</span>
         </a>
       </div>

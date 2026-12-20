@@ -1,10 +1,12 @@
 import { useMemo } from "react";
-import { eyebrow } from "@/components/styles";
+import Link from "next/link";
+import { eyebrow, textLink } from "@/components/styles";
 import { goalAverages, topAverage, weakestGoals } from "./averages";
 import { BestGoal } from "./BestGoal";
 import { formatPoints } from "./goals";
 import { ScoreBars } from "./ScoreBars";
 import { Suggestions } from "./Suggestions";
+import { SupportLine } from "./SupportLine";
 import type { QuizQuestion, QuizResult } from "./types";
 
 function focusOnMount(node: HTMLElement | null) {
@@ -37,7 +39,7 @@ export function ResultPanel({
             tabIndex={-1}
             className="mt-4 scroll-mt-9 text-4xl font-extrabold leading-none tracking-[-0.01em] [font-stretch:82%] focus:outline-none sm:text-6xl"
           >
-            Obrigado por responder!
+            Respostas enviadas.
           </h2>
           <p className="mt-6 text-lg leading-relaxed text-[var(--color-muted)]">
             Veja qual objetivo teve a maior média de pontos nas suas respostas,
@@ -62,8 +64,9 @@ export function ResultPanel({
             Média por objetivo
           </h3>
           <p className="mt-2 text-[var(--color-muted)]">
-            Média de pontos por pergunta, de 100 a 400, da maior para a menor.
-            Respostas como “Não sei responder” ficam fora da média.
+            Média de pontos por pergunta respondida, de 100 a 400, da maior para
+            a menor. Perguntas sem resposta e respostas como “Não sei ou
+            prefiro não responder” ficam fora da média.
           </p>
 
           <ScoreBars scores={averages} className="mt-8" />
@@ -71,6 +74,26 @@ export function ResultPanel({
       ) : null}
 
       <Suggestions goals={weakest} />
+
+      <Closing />
     </section>
+  );
+}
+
+function Closing() {
+  return (
+    <div className="mt-20 border-t border-[var(--color-header-border)] pt-12">
+      <h3 className="text-3xl font-extrabold leading-tight [font-stretch:82%] sm:text-4xl">
+        Agradecemos a sua participação!
+      </h3>
+      <p className="mt-4 max-w-3xl text-lg leading-relaxed">
+        Conhece uma iniciativa ligada aos ODS no seu bairro? Cadastre no{" "}
+        <Link href="/initiatives#new-initiative" className={textLink}>
+          mapa de iniciativas em odsquiz.com
+        </Link>
+        .
+      </p>
+      <SupportLine className="mt-8 max-w-3xl" />
+    </div>
   );
 }

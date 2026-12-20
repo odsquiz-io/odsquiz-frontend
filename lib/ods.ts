@@ -143,7 +143,46 @@ export const odsGoals: OdsGoal[] = [
     color: "#19486a",
     textColor: white,
   },
+  {
+    number: 18,
+    name: "Igualdade étnico-racial",
+    statement:
+      "Eliminar o racismo e a discriminação étnico-racial contra povos indígenas e afrodescendentes, especialmente grupos populacionais afetados por múltiplas formas de discriminação",
+    color: "#003031",
+    textColor: white,
+  },
 ];
+
+// Goals 1 to 17 are the UN's; the 18th was adopted by Brazil, so its targets are on gov.br.
+export function goalTargets(goal: OdsGoal) {
+  return goal.number === 18
+    ? {
+        href: "https://www.gov.br/secretariageral/pt-br/cnods/camara-tematica/ods-18-igualdade-etnico-racial",
+        label: "Metas no gov.br",
+      }
+    : { href: `https://brasil.un.org/pt-br/sdgs/${goal.number}`, label: "Metas na ONU Brasil" };
+}
+
+function luminance(hex: string) {
+  const channels = hex.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i)?.slice(1);
+  if (!channels) {
+    return 1;
+  }
+
+  const [r, g, b] = channels.map((channel) => {
+    const value = parseInt(channel, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// For marks without text (bars, swatches, borders): a near-black goal colour (ODS 18) disappears on
+// the dark theme, so --goal-lift (0% on the light theme) mixes it with the text colour.
+export function goalAccent(goal: OdsGoal, text = "var(--color-app-foreground)") {
+  return luminance(goal.color) < 0.04
+    ? `color-mix(in srgb, ${goal.color}, ${text} var(--goal-lift, 0%))`
+    : goal.color;
+}
 
 export function findGoal(number?: number) {
   return odsGoals.find((goal) => goal.number === number);

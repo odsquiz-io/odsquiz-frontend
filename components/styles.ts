@@ -19,6 +19,9 @@ export const controlBorder = (invalid: boolean) =>
     ? "border-[var(--color-error)]"
     : "border-[var(--color-muted)] hover:border-[var(--color-app-foreground)] focus-visible:border-[var(--color-app-foreground)]";
 
+// The site sets no color-scheme, so the date picker icon would stay dark on the dark theme.
+export const dateScheme = "[[data-theme=dark]_&]:[color-scheme:dark]";
+
 export const selectChevron =
   "pointer-events-none absolute right-5 top-1/2 size-2 -translate-y-3/4 rotate-45 border-b-2 border-r-2 border-current";
 
