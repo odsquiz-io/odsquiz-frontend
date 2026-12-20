@@ -2,23 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ChangeEvent, ReactNode, SyntheticEvent } from "react";
-import { useState } from "react";
+import type { Ref, SyntheticEvent } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { NewTabLink } from "@/components/NewTabLink";
 import { OdsBand } from "@/components/OdsBand";
-import {
-  control,
-  controlBorder,
-  focusRing,
-  primaryButton,
-  secondaryButton,
-  selectChevron,
-  surface,
-} from "@/components/styles";
+import { focusRing, primaryButton, secondaryButton, surface } from "@/components/styles";
+import { ageToday, useTodayInBrazil } from "@/lib/age";
 import { storeAuthToken } from "@/lib/auth";
 import { lookupCep, states } from "@/lib/cep";
-import { LEGAL_VERSION, MINIMUM_AGE } from "@/lib/legal";
+import { ADULT_AGE, APPROVAL_DAYS, GUARDIAN_AGE, LEGAL_VERSION } from "@/lib/legal";
 import {
   accountFieldErrors,
   fieldMessages,
@@ -28,6 +21,9 @@ import {
   isPersonName,
   PASSWORD_MIN_LENGTH,
 } from "@/lib/validation";
+import { errorCode, readResponse } from "./auth/api";
+import { Field } from "./auth/Field";
+import { type BlockedAccount, GuardianRequest } from "./auth/GuardianRequest";
 
 type AuthMode = "login" | "signup";
 
@@ -35,7 +31,16 @@ type AuthFormProps = {
   mode: AuthMode;
 };
 
-type AuthField = "name" | "email" | "password" | "cep" | "city" | "state" | "terms";
+type AuthField =
+  | "name"
+  | "email"
+  | "password"
+  | "cep"
+  | "city"
+  | "state"
+  | "birthDate"
+  | "guardianEmail"
+  | "terms";
 
 type AuthFieldErrors = Partial<Record<AuthField, string>>;
 
@@ -43,11 +48,7 @@ type AuthResponse = {
   token?: string;
   access_token?: string;
   message?: string;
-};
-
-type ApiErrorPayload = {
-  code?: unknown;
-  error?: unknown;
+  guardian_status?: string;
 };
 
 type ApiErrorResult = {
@@ -59,25 +60,12 @@ const duplicateEmailMessage = "Já existe uma conta com este e-mail.";
 const invalidCredentialsMessage = "E-mail ou senha incorretos.";
 const unavailableMessage =
   "O serviço de contas está indisponível no momento. Tente de novo em instantes.";
-const termsMessage = `Para criar a conta, confirme que tem ${MINIMUM_AGE} anos ou mais e aceita os termos.`;
+const termsMessage = "Para criar a conta, aceite os termos de uso e a política de privacidade.";
 
 function invalidRequestMessage(mode: AuthMode) {
   return mode === "signup"
     ? "Confira os dados do cadastro e tente de novo."
     : "Confira seu e-mail e sua senha e tente de novo.";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function getApiErrorCode(payload: unknown) {
-  if (!isRecord(payload)) {
-    return undefined;
-  }
-
-  const { code } = payload as ApiErrorPayload;
-  return typeof code === "string" ? code : undefined;
 }
 
 function getFallbackErrorMessage(status: number, mode: AuthMode) {
@@ -109,7 +97,7 @@ function getApiErrorResult(
   payload: unknown,
   mode: AuthMode,
 ): ApiErrorResult {
-  const code = getApiErrorCode(payload);
+  const code = errorCode(payload);
 
   if (code === "account_suspended") {
     return {
@@ -159,36 +147,30 @@ function getApiErrorResult(
   return { message: getFallbackErrorMessage(response.status, mode) };
 }
 
-async function readResponse(response: Response): Promise<unknown> {
-  const text = await response.text();
-
-  if (!text) {
-    return {};
-  }
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    return {};
-  }
-}
-
 function validateAuthForm({
+  age,
+  birthDate,
   cepDigits,
   city,
   email,
+  guardianEmail,
   isSignup,
   name,
   password,
+  showGuardian,
   state,
   termsAccepted,
 }: {
+  age?: number;
+  birthDate: string;
   cepDigits: string;
   city: string;
   email: string;
+  guardianEmail: string;
   isSignup: boolean;
   name: string;
   password: string;
+  showGuardian: boolean;
   state: string;
   termsAccepted: boolean;
 }) {
@@ -229,6 +211,24 @@ function validateAuthForm({
     errors.state = "Selecione seu estado.";
   }
 
+  if (isSignup && !birthDate) {
+    errors.birthDate = "Informe sua data de nascimento.";
+  } else if (isSignup && age === undefined) {
+    errors.birthDate = fieldMessages.birthDate;
+  }
+
+  const guardian = guardianEmail.trim();
+
+  if (isSignup && showGuardian) {
+    if (!guardian) {
+      errors.guardianEmail = fieldMessages.guardianRequired;
+    } else if (!isEmail(guardian)) {
+      errors.guardianEmail = fieldMessages.email;
+    } else if (guardian.toLowerCase() === trimmedEmail.toLowerCase()) {
+      errors.guardianEmail = "Indique o e-mail de outra pessoa, não o seu.";
+    }
+  }
+
   if (isSignup && !termsAccepted) {
     errors.terms = termsMessage;
   }
@@ -245,12 +245,22 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [cep, setCep] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [guardianEmail, setGuardianEmail] = useState("");
+  // Set when the API asks for a guardian the browser did not, e.g. around midnight in Brazil.
+  const [guardianAsked, setGuardianAsked] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [isLookingUpCep, setIsLookingUpCep] = useState(false);
   const [cepMessage, setCepMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "success">("idle");
   const [message, setMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({});
+  const [pendingGuardian, setPendingGuardian] = useState("");
+  const [blocked, setBlocked] = useState<BlockedAccount | null>(null);
+  const followUpHeading = useRef<HTMLHeadingElement>(null);
+  const today = useTodayInBrazil();
+  const age = birthDate && today ? ageToday(birthDate, today) : undefined;
+  const showGuardian = (age !== undefined && age < GUARDIAN_AGE) || guardianAsked;
 
   const endpoint = isSignup ? "/signup" : "/login";
   const alternateHref = isSignup ? "/login" : "/signup";
@@ -298,15 +308,21 @@ export function AuthForm({ mode }: AuthFormProps) {
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     setMessage("");
+    setBlocked(null);
 
+    const form = event.currentTarget;
     const cepDigits = cep.replace(/\D/g, "");
     const validationErrors = validateAuthForm({
+      age,
+      birthDate,
       cepDigits,
       city,
       email,
+      guardianEmail,
       isSignup,
       name,
       password,
+      showGuardian,
       state,
       termsAccepted,
     });
@@ -314,9 +330,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     if (Object.keys(validationErrors).length > 0) {
       // Commits the errors first so the focused field already announces its message.
       flushSync(() => setFieldErrors(validationErrors));
-      event.currentTarget
-        .querySelector<HTMLElement>('[aria-invalid="true"]')
-        ?.focus();
+      form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       return;
     }
 
@@ -324,7 +338,17 @@ export function AuthForm({ mode }: AuthFormProps) {
     setStatus("submitting");
 
     const body = isSignup
-      ? { name, email, password, cep: cepDigits, city, state, terms_version: LEGAL_VERSION }
+      ? {
+          name,
+          email,
+          password,
+          cep: cepDigits,
+          city,
+          state,
+          birth_date: birthDate,
+          ...(showGuardian ? { guardian_email: guardianEmail.trim() } : {}),
+          terms_version: LEGAL_VERSION,
+        }
       : { email, password };
 
     try {
@@ -336,17 +360,42 @@ export function AuthForm({ mode }: AuthFormProps) {
         body: JSON.stringify(body),
       });
       const payload = await readResponse(response);
+      const code = errorCode(payload);
+
+      if (!isSignup && (code === "guardian_pending" || code === "guardian_required")) {
+        setStatus("idle");
+        // Commits the panel first so focus can move to its heading.
+        flushSync(() => setBlocked({ email, password, status: code }));
+        followUpHeading.current?.focus();
+        return;
+      }
 
       if (!response.ok) {
         const apiError = getApiErrorResult(response, payload, mode);
 
-        setStatus("idle");
-        setFieldErrors(apiError.fieldErrors ?? {});
-        setMessage(apiError.message);
+        flushSync(() => {
+          setStatus("idle");
+          setFieldErrors(apiError.fieldErrors ?? {});
+          setMessage(apiError.message);
+
+          if (apiError.fieldErrors?.guardianEmail) {
+            setGuardianAsked(true);
+          }
+        });
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
         return;
       }
 
       const authPayload = payload as AuthResponse;
+
+      // An account under 16 cannot sign in until its guardian approves it.
+      if (isSignup && authPayload.guardian_status === "pending") {
+        setStatus("success");
+        flushSync(() => setPendingGuardian(guardianEmail.trim()));
+        followUpHeading.current?.focus();
+        return;
+      }
+
       const token = authPayload.token ?? authPayload.access_token;
 
       if (token) {
@@ -374,6 +423,15 @@ export function AuthForm({ mode }: AuthFormProps) {
             : "Algo deu errado. Tente de novo.",
       );
     }
+  }
+
+  if (pendingGuardian) {
+    return (
+      <div className={`overflow-hidden ${surface}`}>
+        <OdsBand className="h-1.5" />
+        <SignupPending guardianEmail={pendingGuardian} headingRef={followUpHeading} />
+      </div>
+    );
   }
 
   return (
@@ -406,6 +464,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             value={email}
             onChange={(value) => {
               setEmail(value);
+              setBlocked(null);
               clearFieldError("email");
             }}
           />
@@ -421,6 +480,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             value={password}
             onChange={(value) => {
               setPassword(value);
+              setBlocked(null);
               clearFieldError("password");
             }}
           />
@@ -490,6 +550,40 @@ export function AuthForm({ mode }: AuthFormProps) {
                 }}
               />
 
+              <Field
+                autoComplete="bday"
+                error={fieldErrors.birthDate}
+                field="birthDate"
+                hint={`Quem tem menos de ${GUARDIAN_AGE} anos precisa da aprovação da mãe, do pai ou responsável legal para usar a conta.`}
+                label="Data de nascimento"
+                max={today}
+                type="date"
+                value={birthDate}
+                onChange={(value) => {
+                  setBirthDate(value);
+                  setGuardianAsked(false);
+                  clearFieldError("birthDate");
+                }}
+              />
+
+              {showGuardian ? (
+                <div className="border-l-4 border-[var(--color-link-hover)] pl-4">
+                  <Field
+                    autoComplete="off"
+                    error={fieldErrors.guardianEmail}
+                    field="guardianEmail"
+                    hint={`Como você tem menos de ${GUARDIAN_AGE} anos, sua conta precisa ser aprovada pela sua mãe, seu pai ou responsável legal. Essa pessoa precisa ter ${ADULT_AGE} anos ou mais e uma conta no ODS Quiz. Depois que você criar a sua conta, ela aprova no perfil dela.`}
+                    label="E-mail do responsável"
+                    type="email"
+                    value={guardianEmail}
+                    onChange={(value) => {
+                      setGuardianEmail(value);
+                      clearFieldError("guardianEmail");
+                    }}
+                  />
+                </div>
+              ) : null}
+
               <TermsCheckbox
                 checked={termsAccepted}
                 error={fieldErrors.terms}
@@ -531,6 +625,8 @@ export function AuthForm({ mode }: AuthFormProps) {
         </button>
       </form>
 
+      {blocked ? <GuardianRequest account={blocked} headingRef={followUpHeading} /> : null}
+
       <p className="border-t border-[var(--color-header-border)] px-6 py-5 text-[var(--color-muted)] sm:px-8">
         {alternateText}{" "}
         <Link
@@ -540,99 +636,6 @@ export function AuthForm({ mode }: AuthFormProps) {
           {alternateAction}
         </Link>
       </p>
-    </div>
-  );
-}
-
-function Field({
-  action,
-  autoComplete,
-  children,
-  error,
-  field,
-  hint,
-  inputMode,
-  label,
-  minLength,
-  onChange,
-  options,
-  type,
-  value,
-}: {
-  action?: ReactNode;
-  autoComplete: string;
-  children?: ReactNode;
-  error?: string;
-  field: AuthField;
-  hint?: string;
-  inputMode?: "numeric";
-  label: string;
-  minLength?: number;
-  onChange: (value: string) => void;
-  options?: string[];
-  type?: "email" | "password" | "text";
-  value: string;
-}) {
-  const id = `auth-${field}`;
-  const describedBy = [hint ? `${id}-hint` : "", error ? `${id}-error` : ""]
-    .filter(Boolean)
-    .join(" ");
-  const controlProps = {
-    required: true,
-    id,
-    name: field,
-    autoComplete,
-    value,
-    "aria-invalid": Boolean(error),
-    "aria-describedby": describedBy || undefined,
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      onChange(event.target.value),
-  };
-  const controlClassName = `${control} ${controlBorder(Boolean(error))}`;
-
-  return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-bold">
-        {label}
-      </label>
-      {hint ? (
-        <p id={`${id}-hint`} className="mt-1 text-sm text-[var(--color-muted)]">
-          {hint}
-        </p>
-      ) : null}
-      <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-        {options ? (
-          <div className="relative w-full">
-            <select {...controlProps} className={`${controlClassName} appearance-none pr-12`}>
-              <option value="" disabled>
-                Selecione
-              </option>
-              {options.map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
-            <span
-              aria-hidden="true"
-              className={selectChevron}
-            />
-          </div>
-        ) : (
-          <input
-            {...controlProps}
-            type={type}
-            inputMode={inputMode}
-            minLength={minLength}
-            className={controlClassName}
-          />
-        )}
-        {action}
-      </div>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className="mt-2 text-sm font-semibold text-[var(--color-error)]">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -661,8 +664,7 @@ function TermsCheckbox({
           className={`mt-0.5 size-5 shrink-0 accent-[var(--color-app-foreground)] ${focusRing}`}
         />
         <label htmlFor="auth-terms" className="text-sm">
-          Tenho {MINIMUM_AGE} anos ou mais e aceito os{" "}
-          <NewTabLink href="/terms">termos de uso</NewTabLink> e a{" "}
+          Li e aceito os <NewTabLink href="/terms">termos de uso</NewTabLink> e a{" "}
           <NewTabLink href="/privacy">política de privacidade</NewTabLink>.
         </label>
       </div>
@@ -671,6 +673,42 @@ function TermsCheckbox({
           {error}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+function SignupPending({
+  guardianEmail,
+  headingRef,
+}: {
+  guardianEmail: string;
+  headingRef: Ref<HTMLHeadingElement>;
+}) {
+  return (
+    <div className="p-6 sm:p-8">
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className={`scroll-mt-32 text-2xl font-extrabold leading-tight [font-stretch:85%] ${focusRing}`}
+      >
+        Conta criada! Falta a aprovação do seu responsável.
+      </h2>
+      <p className="mt-3 leading-relaxed text-[var(--color-muted)]">
+        Peça para a pessoa da conta{" "}
+        <strong className="font-bold text-[var(--color-app-foreground)] wrap-anywhere">
+          {guardianEmail}
+        </strong>{" "}
+        entrar no ODS Quiz e aprovar a sua conta em “Perfil”, na seção “Contas
+        sob sua responsabilidade”.
+      </p>
+      <p className="mt-3 leading-relaxed text-[var(--color-muted)]">
+        Até lá, não é possível entrar. Depois da aprovação, é só entrar com seu
+        e-mail e sua senha. Se ninguém aprovar em até {APPROVAL_DAYS} dias, a
+        conta é apagada, e será preciso fazer um novo cadastro.
+      </p>
+      <Link href="/login" className={`mt-6 w-full ${primaryButton}`}>
+        Ir para Entrar
+      </Link>
     </div>
   );
 }

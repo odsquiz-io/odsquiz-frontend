@@ -1,14 +1,15 @@
 import { surface } from "@/components/styles";
+import { Choices } from "./Choices";
 import { goalColors, goalFor } from "./goals";
 import type { QuizQuestion } from "./types";
 
 export function QuestionCard({
-  onSelect,
+  onChange,
   question,
   selectedOptionID,
   total,
 }: {
-  onSelect: (answerOptionId: string) => void;
+  onChange: (answerOptionId: string) => void;
   question: QuizQuestion;
   selectedOptionID?: string;
   total: number;
@@ -18,7 +19,8 @@ export function QuestionCard({
   return (
     <li
       id={`pergunta-${question.number}`}
-      className={`grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-x-4 gap-y-5 p-5 sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-x-6 sm:p-8 ${surface}`}
+      tabIndex={-1}
+      className={`grid scroll-mt-32 grid-cols-[3rem_minmax(0,1fr)] items-center gap-x-4 gap-y-5 p-5 focus:outline-none sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-x-6 sm:p-8 ${surface}`}
       style={goalColors(goal)}
     >
       <span
@@ -40,24 +42,13 @@ export function QuestionCard({
           {question.text}
         </legend>
 
-        <div className="mt-6 grid gap-2.5">
-          {question.options.map((option) => (
-            <label
-              key={option.id}
-              className="flex cursor-pointer items-start gap-3.5 rounded-md border-2 border-[var(--color-header-border)] bg-[var(--color-app-background)] px-4 py-3.5 leading-snug transition-colors hover:border-[var(--ods)] has-checked:border-[var(--ods)] has-checked:bg-[var(--ods)] has-checked:text-[var(--ods-text)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--color-focus-ring)]"
-            >
-              <input
-                type="radio"
-                name={question.id}
-                value={option.id}
-                checked={selectedOptionID === option.id}
-                onChange={() => onSelect(option.id)}
-                className="mt-0.5 size-5 shrink-0 cursor-pointer scroll-mb-40 appearance-none rounded-full border-2 border-current transition-[border-width] checked:border-[6px] focus-visible:outline-none"
-              />
-              <span>{option.label}</span>
-            </label>
-          ))}
-        </div>
+        <Choices
+          name={question.id}
+          clearLabel={`pergunta ${question.number}`}
+          options={question.options.map((option) => ({ value: option.id, label: option.label }))}
+          selected={selectedOptionID}
+          onChange={onChange}
+        />
       </fieldset>
     </li>
   );

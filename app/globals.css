@@ -14,6 +14,7 @@
   --color-error: #df634c;
   --color-success: #5b9a61;
   --filter-header-logo: brightness(0) invert(1);
+  --goal-lift: 45%;
 
   --size-header-offset: 1rem;
   --size-header-padding-x: 1rem;
@@ -46,6 +47,7 @@
   --color-error: #a93221;
   --color-success: #2a6c38;
   --filter-header-logo: none;
+  --goal-lift: 0%;
 }
 
 :root[data-theme="dark"],
@@ -64,6 +66,7 @@
   --color-error: #df634c;
   --color-success: #5b9a61;
   --filter-header-logo: brightness(0) invert(1);
+  --goal-lift: 45%;
 }
 
 @theme inline {
@@ -88,6 +91,7 @@
     --color-error: #a93221;
     --color-success: #2a6c38;
     --filter-header-logo: none;
+    --goal-lift: 0%;
   }
 }
 

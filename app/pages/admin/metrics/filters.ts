@@ -1,7 +1,32 @@
 import { states } from "@/lib/cep";
+import { odsGoals } from "@/lib/ods";
 import type { SeriesInterval, SeriesMetric } from "./types";
 
 export type RangeKey = "7d" | "30d" | "90d" | "12m" | "custom";
+
+// Profile answers of the quiz; each is also the query parameter the admin API reads.
+export const profileFilterKeys = [
+  "municipality",
+  "area",
+  "age_band",
+  "education",
+  "household_size",
+  "gender",
+  "race",
+] as const;
+
+export type ProfileFilterKey = (typeof profileFilterKeys)[number];
+
+export const profileFieldLabels: Record<string, string> = {
+  municipality: "Município",
+  neighborhood: "Bairro ou localidade",
+  area: "Área",
+  age_band: "Faixa de idade",
+  education: "Escolaridade",
+  household_size: "Pessoas na casa",
+  gender: "Gênero",
+  race: "Cor ou raça",
+};
 
 export type MetricsFilters = {
   range: RangeKey;
@@ -12,6 +37,7 @@ export type MetricsFilters = {
   city: string;
   ods: number | null;
   type: string;
+  profile: Record<ProfileFilterKey, string>;
 };
 
 export type ChartView = {
@@ -116,8 +142,11 @@ export function parseFilters(params: Params, today: string): MetricsFilters {
     to,
     state: states.includes(state) ? state : "",
     city: (params.get("city") ?? "").trim().slice(0, 255),
-    ods: Number.isInteger(ods) && ods >= 1 && ods <= 17 ? ods : null,
+    ods: Number.isInteger(ods) && ods >= 1 && ods <= odsGoals.length ? ods : null,
     type: (params.get("type") ?? "").trim().slice(0, 255),
+    profile: Object.fromEntries(
+      profileFilterKeys.map((key) => [key, (params.get(key) ?? "").trim().slice(0, 64)]),
+    ) as Record<ProfileFilterKey, string>,
   };
 }
 
@@ -154,6 +183,7 @@ export function filtersQuery(filters: MetricsFilters, extra: Record<string, stri
     city: filters.city,
     ods: filters.ods ? String(filters.ods) : "",
     type: filters.type,
+    ...filters.profile,
     ...extra,
   };
 
@@ -166,6 +196,12 @@ export function filtersQuery(filters: MetricsFilters, extra: Record<string, stri
   return query.toString();
 }
 
+export function activeProfileFilters(filters: MetricsFilters) {
+  return profileFilterKeys.filter((key) => filters.profile[key]).length;
+}
+
 export function hasRefinements(filters: MetricsFilters) {
-  return Boolean(filters.state || filters.city || filters.ods || filters.type);
+  return Boolean(
+    filters.state || filters.city || filters.ods || filters.type || activeProfileFilters(filters),
+  );
 }

@@ -6,7 +6,7 @@ import { primaryButton, stagger, surface } from "@/components/styles";
 const paths = [
   {
     title: "Responda ao quiz",
-    text: "22 perguntas sobre o dia a dia da sua casa e do seu bairro. Com sua conta, você vê como a sua realidade se relaciona com cada objetivo.",
+    text: "34 perguntas sobre a sua casa, o seu bairro e a sua cidade, em cerca de 10 minutos. Com sua conta, você vê como a sua realidade se relaciona com cada um dos 18 objetivos.",
     href: "/quiz",
     action: "Fazer o quiz",
   },

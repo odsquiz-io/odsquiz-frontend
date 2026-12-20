@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
+import { GUARDIAN_AGE } from "@/lib/legal";
 import headerLogo from "../public/ods-quiz-wordmark-transparent.png";
 import { OdsBand } from "./OdsBand";
-import { useSession } from "./SessionProvider";
+import { type SessionEnd, useSession } from "./SessionProvider";
 import {
   eyebrow,
   focusRing,
@@ -189,7 +190,7 @@ export function Header() {
         </div>
       </nav>
 
-      <SuspendedNotice />
+      <SessionEndedNotice />
     </header>
   );
 }
@@ -301,30 +302,45 @@ function showOnMount(dialog: HTMLDialogElement | null) {
   }
 }
 
-function SuspendedNotice() {
-  const { suspended, dismissSuspended } = useSession();
+const sessionEndNotices: Record<SessionEnd, { title: string; text: string }> = {
+  account_suspended: {
+    title: "Sua conta foi suspensa",
+    text: "A moderação do ODS Quiz suspendeu sua conta, por isso encerramos sua sessão. Enquanto a suspensão durar, não é possível entrar, enviar respostas do quiz nem cadastrar iniciativas.",
+  },
+  guardian_pending: {
+    title: "Sua conta espera uma aprovação",
+    text: "Sua conta só volta a funcionar depois que sua mãe, seu pai ou responsável legal aprovar, por isso encerramos sua sessão. Peça para essa pessoa entrar no ODS Quiz e aprovar sua conta no perfil dela.",
+  },
+  guardian_required: {
+    title: "Sua conta precisa de um responsável",
+    text: `Sua conta não está mais ligada a um responsável, por isso encerramos sua sessão. Quem tem menos de ${GUARDIAN_AGE} anos só usa o ODS Quiz com a aprovação da mãe, do pai ou responsável legal. Ao tentar entrar de novo, você pode indicar quem vai aprovar.`,
+  },
+};
 
-  if (!suspended) {
+function SessionEndedNotice() {
+  const { ended, dismissEnded } = useSession();
+
+  if (!ended) {
     return null;
   }
+
+  const notice = sessionEndNotices[ended];
 
   return (
     <dialog
       ref={showOnMount}
-      aria-labelledby="suspended-title"
-      aria-describedby="suspended-description"
-      onClose={dismissSuspended}
+      aria-labelledby="session-ended-title"
+      aria-describedby="session-ended-description"
+      onClose={dismissEnded}
       className={`m-auto w-[calc(100%-2rem)] max-w-md overflow-y-auto p-0 text-[var(--color-app-foreground)] backdrop:bg-black/70 ${surface} ${loadIn}`}
     >
       <OdsBand className="h-1.5" />
       <div className="p-6 sm:p-8">
-        <h2 id="suspended-title" className="text-2xl font-extrabold [font-stretch:85%]">
-          Sua conta foi suspensa
+        <h2 id="session-ended-title" className="text-2xl font-extrabold [font-stretch:85%]">
+          {notice.title}
         </h2>
-        <p id="suspended-description" className="mt-2 text-[var(--color-muted)]">
-          A moderação do ODS Quiz suspendeu sua conta, por isso encerramos sua
-          sessão. Enquanto a suspensão durar, não é possível entrar, enviar
-          respostas do quiz nem cadastrar iniciativas.
+        <p id="session-ended-description" className="mt-2 text-[var(--color-muted)]">
+          {notice.text}
         </p>
         <form method="dialog">
           <button type="submit" className={`mt-6 w-full ${primaryButton}`}>

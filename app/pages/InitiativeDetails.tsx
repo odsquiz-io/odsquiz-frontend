@@ -7,7 +7,7 @@ import { LoginRequired } from "@/components/LoginRequired";
 import { PageHeader } from "@/components/PageHeader";
 import { eyebrow, focusRing, loadIn, secondaryButton } from "@/components/styles";
 import { useAuthToken } from "@/lib/auth";
-import { findGoal, type OdsGoal } from "@/lib/ods";
+import { findGoal, goalTargets, type OdsGoal } from "@/lib/ods";
 import { fetchInitiative } from "./initiatives/api";
 import { ContactLinks } from "./initiatives/details/ContactLinks";
 import { ManageHint } from "./initiatives/details/ManageHint";
@@ -305,12 +305,12 @@ function GoalPanel({ goal }: { goal: OdsGoal }) {
           </h2>
           <p className="mt-5 text-lg leading-relaxed">{goal.statement}.</p>
           <a
-            href={`https://brasil.un.org/pt-br/sdgs/${goal.number}`}
+            href={goalTargets(goal).href}
             target="_blank"
             rel="noreferrer"
             className="mt-6 inline-block font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
           >
-            Metas na ONU Brasil
+            {goalTargets(goal).label}
             <span className="sr-only"> (abre em nova guia)</span>
           </a>
         </div>

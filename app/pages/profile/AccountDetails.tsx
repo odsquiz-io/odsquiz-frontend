@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type SessionUser, useSession } from "@/components/SessionProvider";
 import { secondaryButton } from "@/components/styles";
+import { formatBirthDate } from "@/lib/age";
 import { cityState, formatCep } from "@/lib/cep";
 import { AccountForm } from "./AccountForm";
 import { formatDate } from "./format";
@@ -23,8 +24,19 @@ export function AccountDetails({
   const details = [
     { label: "Nome", value: user.name },
     { label: "E-mail", value: user.email },
+    ...(user.birth_date
+      ? [{ label: "Data de nascimento", value: formatBirthDate(user.birth_date) }]
+      : []),
     { label: "Cidade", value: cityState(user) },
     { label: "CEP", value: formatCep(user.cep) },
+    ...(user.guardian
+      ? [
+          {
+            label: "Responsável",
+            value: `Conta vinculada a ${user.guardian.name} (${user.guardian.email})`,
+          },
+        ]
+      : []),
     {
       label: "Membro desde",
       value: formatDate(user.created_at, { dateStyle: "long" }),

@@ -1,3 +1,5 @@
+import { ADULT_AGE } from "./legal";
+
 // Mirrors the API rules, so most mistakes are flagged before sending; the API has the final say.
 export const PASSWORD_MIN_LENGTH = 8;
 
@@ -39,6 +41,10 @@ export const fieldMessages = {
   state: "Selecione um estado da lista.",
   city: "Não encontramos essa cidade no estado escolhido. Confira o nome ou busque pelo CEP.",
   cityFormat: "Informe o nome da cidade, sem números ou símbolos.",
+  birthDate: "Informe uma data de nascimento válida.",
+  guardianRequired:
+    "Informe o e-mail da conta da sua mãe, do seu pai ou de quem é responsável legal por você.",
+  guardian: `Esse e-mail não pode ser indicado. Ele precisa ser da conta no ODS Quiz de alguém com ${ADULT_AGE} anos ou mais, e não pode ser o seu.`,
 } as const;
 
 // The account API answers these codes for a single field.
@@ -50,4 +56,7 @@ export const accountFieldErrors: Record<string, readonly [string, string]> = {
   cep_state_mismatch: ["cep", fieldMessages.cepState],
   invalid_state: ["state", fieldMessages.state],
   invalid_city: ["city", fieldMessages.city],
+  invalid_birth_date: ["birthDate", fieldMessages.birthDate],
+  guardian_required: ["guardianEmail", fieldMessages.guardianRequired],
+  invalid_guardian: ["guardianEmail", fieldMessages.guardian],
 };

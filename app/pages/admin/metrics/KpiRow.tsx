@@ -18,13 +18,8 @@ function periodTiles({ users, quizzes, initiatives }: Overview): Tile[] {
     },
     {
       label: "Pontuação média",
-      value: quizzes.hidden ? "—" : formatDecimal(quizzes.average_points),
-      detail:
-        quizzes.submissions === 0
-          ? "sem quizzes no período"
-          : quizzes.hidden
-            ? "oculta: menos de 5 respostas"
-            : "por quiz respondido",
+      value: formatDecimal(quizzes.average_points),
+      detail: quizzes.submissions === 0 ? "sem quizzes no período" : "por quiz respondido",
     },
     {
       label: "Novas iniciativas",

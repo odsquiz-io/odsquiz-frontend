@@ -4,13 +4,24 @@ import { useEffect, useEffectEvent, useId, useState } from "react";
 import { states } from "@/lib/cep";
 import { odsGoals } from "@/lib/ods";
 import { FilterBar, SelectFilter, type Option } from "../ui/Filters";
+import { Icon } from "../ui/Icon";
 import { buttonClass, field, fieldLabel } from "../ui/styles";
 import type { QueryChanges } from "../ui/useQueryParams";
 import { placesFrom } from "./api";
 import { Segmented } from "./controls";
-import { hasRefinements, initiativeTypes, rangeOptions, type MetricsFilters as Filters } from "./filters";
+import {
+  activeProfileFilters,
+  hasRefinements,
+  initiativeTypes,
+  profileFieldLabels,
+  profileFilterKeys,
+  rangeOptions,
+  type MetricsFilters as Filters,
+  type ProfileFilterKey,
+} from "./filters";
 import { formatPeriod } from "./format";
 import { useMetrics } from "./hooks";
+import { useQuizForm, type FormState } from "./quizForm";
 
 const stateOptions = states.map((state) => ({ value: state, label: state }));
 const goalOptions = odsGoals.map((goal) => ({
@@ -33,6 +44,10 @@ export function MetricsFilters({
   const typeOptions = [...new Set([...initiativeTypes, filters.type].filter(Boolean))].map(
     (type) => ({ value: type, label: type }),
   );
+  const form = useQuizForm();
+  const profileId = useId();
+  const activeProfile = activeProfileFilters(filters);
+  const [profileOpen, setProfileOpen] = useState(activeProfile > 0);
 
   return (
     <div className="flex flex-col gap-2">
@@ -115,11 +130,31 @@ export function MetricsFilters({
           className="sm:w-48"
         />
 
+        <button
+          type="button"
+          aria-expanded={profileOpen}
+          aria-controls={profileId}
+          onClick={() => setProfileOpen(!profileOpen)}
+          className={buttonClass("secondary")}
+        >
+          Perfil de quem respondeu
+          {activeProfile > 0 ? ` (${activeProfile})` : ""}
+          <Icon className={`size-4 motion-safe:transition-transform ${profileOpen ? "rotate-180" : ""}`}>
+            <path d="m6 9 6 6 6-6" />
+          </Icon>
+        </button>
+
         {hasRefinements(filters) ? (
           <button
             type="button"
             onClick={() =>
-              onChange({ state: undefined, city: undefined, ods: undefined, type: undefined })
+              onChange({
+                state: undefined,
+                city: undefined,
+                ods: undefined,
+                type: undefined,
+                ...Object.fromEntries(profileFilterKeys.map((key) => [key, undefined])),
+              })
             }
             className={buttonClass("ghost")}
           >
@@ -128,14 +163,52 @@ export function MetricsFilters({
         ) : null}
       </FilterBar>
 
+      {profileOpen ? (
+        <div id={profileId}>
+          <FilterBar label="Filtros pelo perfil de quem respondeu ao quiz">
+            {profileFilterKeys.map((key) => (
+              <SelectFilter
+                key={key}
+                label={profileFieldLabels[key]}
+                allLabel="Todos"
+                value={filters.profile[key]}
+                options={profileOptions(form, key, filters.profile[key])}
+                onChange={(value) => onChange({ [key]: value })}
+                className={key === "municipality" || key === "education" ? "sm:w-60" : "sm:w-44"}
+              />
+            ))}
+          </FilterBar>
+          {form.status === "error" ? (
+            <p className="mt-2 text-xs text-[var(--admin-muted)]">
+              Não foi possível carregar as opções do questionário. Recarregue a página para tentar de novo.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <p className="text-xs text-[var(--admin-muted)]">
         Período: {formatPeriod(filters.from, filters.to)}, no horário de Brasília.
         {filters.ods || filters.type
           ? " ODS e tipo filtram só as iniciativas; o ODS também limita as perguntas do quiz."
           : ""}
+        {activeProfile > 0
+          ? " Os filtros de perfil valem só para os quizzes; cadastros e iniciativas não mudam."
+          : ""}
       </p>
     </div>
   );
+}
+
+// A value from a shared link stays selectable even when the questionnaire does not offer it.
+function profileOptions(form: FormState, key: ProfileFilterKey, value: string): Option[] {
+  const options =
+    form.status === "ready"
+      ? (form.form.profile.find((field) => field.code === key)?.options ?? [])
+      : [];
+
+  return value && !options.some((option) => option.value === value)
+    ? [...options, { value, label: value }]
+    : options;
 }
 
 function citiesFor(

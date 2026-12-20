@@ -17,7 +17,7 @@ const bricolage = Bricolage_Grotesque({
 export const metadata: Metadata = {
   title: { default: "ODS Quiz", template: "%s | ODS Quiz" },
   description:
-    "Descubra como a sua comunidade se relaciona com os 17 Objetivos de Desenvolvimento Sustentável da ONU e encontre iniciativas locais que já fazem a diferença.",
+    "Descubra como a sua comunidade se relaciona com os Objetivos de Desenvolvimento Sustentável, os 17 da ONU e o 18º adotado pelo Brasil, e encontre iniciativas locais que já fazem a diferença.",
 };
 
 const themeScript = `

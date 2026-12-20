@@ -13,9 +13,11 @@ import { fetchMyInitiatives } from "./initiatives/api";
 import { formatNumber } from "./initiatives/format";
 import { Feedback } from "./initiatives/InitiativesList";
 import { AccountDetails } from "./profile/AccountDetails";
+import { Dependents } from "./profile/Dependents";
 import { InitiativeGrid } from "./profile/InitiativeGrid";
 import { Invitations, Memberships } from "./profile/Participation";
 import { QuizNotice } from "./profile/QuizNotice";
+import { useDependents } from "./profile/useDependents";
 import { useParticipation } from "./profile/useParticipation";
 
 type Loaded<T> = { token: string; data?: T; error?: string };
@@ -67,11 +69,12 @@ export default function Profile() {
   const { status, user } = useSession();
   const initiatives = useTokenData(token, fetchMyInitiatives);
   const { participation, accepted, declined, left } = useParticipation(token);
+  const { dependents, approved, removed } = useDependents(token);
   // Tied to the token, like the loaded data, so a sign-in in another tab never reopens the editor.
   const [editingToken, setEditingToken] = useState<string | null>();
   const editing = Boolean(token) && editingToken === token;
   const ready =
-    Boolean(token && initiatives && participation) && status !== "loading";
+    Boolean(token && initiatives && participation && dependents) && status !== "loading";
 
   function setEditing(open: boolean) {
     setEditingToken(open ? token : null);
@@ -116,6 +119,16 @@ export default function Profile() {
                 token={token}
                 onAccepted={accepted}
                 onDeclined={declined}
+              />
+            ) : null}
+
+            {token && user && dependents?.hadItems ? (
+              <Dependents
+                dependents={dependents.items}
+                token={token}
+                user={user}
+                onApproved={approved}
+                onRemoved={removed}
               />
             ) : null}
 

@@ -1,3 +1,4 @@
+import { goalAccent } from "@/lib/ods";
 import { MAX_POINTS, rankAverages, type GoalAverage } from "./averages";
 import { formatPoints, goalFor } from "./goals";
 
@@ -54,7 +55,7 @@ export function ScoreBars({
                   className="h-full origin-left rounded-full motion-safe:animate-[draw_900ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
                   style={{
                     width: `${((score.average ?? 0) / MAX_POINTS) * 100}%`,
-                    backgroundColor: goal.color,
+                    backgroundColor: goalAccent(goal),
                     animationDelay: `${delay + index * 70}ms`,
                   }}
                 />

@@ -14,7 +14,7 @@ import {
   selectChevron,
   surface,
 } from "@/components/styles";
-import { findGoal } from "@/lib/ods";
+import { findGoal, odsGoals } from "@/lib/ods";
 import { geocodeAddress } from "@/lib/cep";
 import { createInitiative, lookupAddressByCep, RequestError, updateInitiative } from "./api";
 import { formatWhatsapp } from "./format";
@@ -135,8 +135,8 @@ const aboutFields: FieldConfig[] = [
     field: "mainODS",
     hint: (
       <>
-        Número de 1 a 17 do Objetivo de Desenvolvimento Sustentável da ONU em
-        que a iniciativa mais atua. Consulte a{" "}
+        Número de 1 a 18 do Objetivo de Desenvolvimento Sustentável em que a
+        iniciativa mais atua: um dos 17 da ONU (veja a{" "}
         <a
           href="https://brasil.un.org/pt-br/sdgs"
           target="_blank"
@@ -146,12 +146,12 @@ const aboutFields: FieldConfig[] = [
           lista oficial
           <span className="sr-only"> (abre em nova guia)</span>
         </a>
-        .
+        ) ou o 18, Igualdade étnico-racial, adotado pelo Brasil.
       </>
     ),
     inputMode: "numeric",
     label: "ODS principal",
-    max: 17,
+    max: odsGoals.length,
     min: 1,
     type: "number",
     width: "max-w-28",

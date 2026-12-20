@@ -1,5 +1,6 @@
 import { authHeader, request } from "../api";
 import type {
+  DependentActivity,
   Initiative,
   InitiativeSummary,
   Invitation,
@@ -93,4 +94,18 @@ export async function fetchMemberships(token: string) {
   );
 
   return Array.isArray(payload) ? (payload as Membership[]) : [];
+}
+
+export async function fetchDependentActivity(token: string, userId: string) {
+  const payload = (await request(
+    `/api/initiatives/dependents/${encodeURIComponent(userId)}`,
+    { headers: authHeader(token) },
+    "Não foi possível carregar as iniciativas dessa conta.",
+  )) as Partial<DependentActivity> | null;
+
+  return {
+    owned: Array.isArray(payload?.owned) ? payload.owned : [],
+    memberships: Array.isArray(payload?.memberships) ? payload.memberships : [],
+    invitations: Array.isArray(payload?.invitations) ? payload.invitations : [],
+  } satisfies DependentActivity;
 }

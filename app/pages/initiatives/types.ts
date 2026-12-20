@@ -94,6 +94,13 @@ export type Membership = {
   since: string | null;
 };
 
+// What a guardian sees of an approved account under 16; read only.
+export type DependentActivity = {
+  owned: { initiative: InitiativeSummary; suspended: boolean }[];
+  memberships: Membership[];
+  invitations: Invitation[];
+};
+
 export type ListStatus = "idle" | "loading" | "error";
 
 export type SubmitStatus = "idle" | "submitting" | "success";

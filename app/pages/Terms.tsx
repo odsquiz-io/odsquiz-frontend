@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { textLink } from "@/components/styles";
-import { MINIMUM_AGE } from "@/lib/legal";
+import { ADULT_AGE, APPROVAL_DAYS, GUARDIAN_AGE } from "@/lib/legal";
 import { ContactEmail, LegalList, LegalPage, LegalSection } from "./legal/LegalPage";
 
 export default function Terms() {
@@ -9,7 +9,7 @@ export default function Terms() {
       intro="Ao criar uma conta ou usar o ODS Quiz, você concorda com estas regras. Elas existem para manter o site útil e seguro para todo mundo."
       label="Termos de uso"
       summary={[
-        `O ODS Quiz é gratuito, não tem fins comerciais e é para pessoas com ${MINIMUM_AGE} anos ou mais.`,
+        `O ODS Quiz é gratuito e não tem fins comerciais. Quem tem menos de ${GUARDIAN_AGE} anos só usa a conta depois da aprovação da mãe, do pai ou responsável legal.`,
         "Use dados verdadeiros e mantenha sua senha em segredo.",
         "Cadastre só iniciativas reais e publique contatos e fotos apenas com autorização.",
         "Conteúdo falso, ofensivo ou ilegal pode ser removido, e a conta, suspensa.",
@@ -19,20 +19,37 @@ export default function Terms() {
       <LegalSection id="about" title="O que é o ODS Quiz">
         <p>
           O ODS Quiz é uma plataforma gratuita e sem fins comerciais que ajuda
-          você a relacionar a realidade da sua comunidade com os 17 Objetivos de
-          Desenvolvimento Sustentável (ODS) da ONU e a encontrar iniciativas
-          locais. Ele é mantido por Kauan Peçanha Lira.
+          você a relacionar a realidade da sua comunidade com os 18 Objetivos de
+          Desenvolvimento Sustentável (ODS) e a encontrar iniciativas locais.
+          São os 17 objetivos da ONU e o ODS 18, igualdade étnico-racial,
+          adotado pelo Brasil. O ODS Quiz é mantido por Kauan Peçanha Lira.
         </p>
       </LegalSection>
 
       <LegalSection id="who" title="Quem pode usar">
         <LegalList>
           <li>
-            Pessoas com {MINIMUM_AGE} anos ou mais. Ao criar a conta, você
-            declara ter essa idade. Se você tem menos de 18 anos, converse com
-            seus pais ou responsáveis sobre o uso do site.
+            Qualquer pessoa. Quem tem menos de {GUARDIAN_AGE} anos só usa a
+            conta depois que a mãe, o pai ou responsável legal a aprova. Essa
+            pessoa precisa ter {ADULT_AGE} anos ou mais e uma conta no ODS Quiz.
+            Se ninguém aprovar em até {APPROVAL_DAYS} dias depois do cadastro,
+            a conta é apagada.
           </li>
-          <li>Cada pessoa pode ter uma única conta, com dados verdadeiros.</li>
+          <li>
+            Ao aprovar, o responsável declara ser mãe, pai ou responsável legal
+            de quem pediu a aprovação e autoriza a conta. No perfil dele, ele
+            acompanha as iniciativas da conta e pode desfazer o vínculo a
+            qualquer momento; a conta então deixa de funcionar até receber outra
+            aprovação.
+          </li>
+          <li>
+            Se você tem menos de {ADULT_AGE} anos, converse com seus pais ou
+            responsáveis sobre o uso do site.
+          </li>
+          <li>
+            Cada pessoa pode ter uma única conta, com dados verdadeiros,
+            inclusive a data de nascimento.
+          </li>
         </LegalList>
       </LegalSection>
 

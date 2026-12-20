@@ -9,7 +9,6 @@ export type Overview = {
   quizzes: {
     submissions: number;
     average_points: number;
-    hidden: boolean;
   };
   initiatives: {
     total: number;
@@ -40,8 +39,7 @@ export type GoalMetrics = {
   people_served: number;
 };
 
-// Quiz results of fewer than 5 answers come back as zero with hidden set, to protect who answered.
-export type QuizGroup = { responses: number; hidden: boolean };
+export type QuizGroup = { responses: number };
 
 export type GoalsResult = QuizGroup & { goals: GoalMetrics[] };
 
@@ -70,3 +68,9 @@ export type InitiativeTypeMetrics = {
   initiatives: number;
   people_served: number;
 };
+
+export type ProfileValue = { value: string; count: number };
+
+export type ProfileFieldMetrics = { code: string; answered: number; values: ProfileValue[] };
+
+export type ProfileResult = QuizGroup & { fields: ProfileFieldMetrics[] };

@@ -172,6 +172,7 @@ const codeMessages: Record<string, string> = {
   target_suspended: "Essa conta está suspensa e não pode receber convites.",
   membership_not_found: "Essa participação não existe mais.",
   invitation_not_found: "Este convite não está mais disponível.",
+  dependent_not_found: "Essa conta não está mais ligada a você.",
 };
 
 // Chosen by status or code: the API replies with codes or English text, never with page copy.
